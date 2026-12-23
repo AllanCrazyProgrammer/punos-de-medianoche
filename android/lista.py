@@ -4,7 +4,7 @@
 """
 import hashlib, os, subprocess, time
 RAIZ = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/..') + '/'
-FUERA = ('taller/', 'android/', '.', 'README.md')
+FUERA = ('taller/', 'android/', 'servidor/', '.', 'README.md')
 git = lambda *a: subprocess.run(['git', '-C', RAIZ, *a], capture_output=True, check=True, text=True).stdout
 
 def lista():
