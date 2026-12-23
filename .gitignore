@@ -5,6 +5,8 @@ taller/externo/
 taller/modelos/arenas/
 taller/modelos/libsculpt.so
 assets/*.mon
+.wrangler/
+node_modules/
 
 # De la computadora
 .DS_Store

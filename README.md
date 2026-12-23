@@ -37,10 +37,19 @@ El APK del release «android» también se arma de nuevo con cada cambio, para q
 
 La versión en línea es un artefacto de Claude y usa dos cosas de ahí:
 
-- **Dos jugadores, cada quien en su aparato.** Se encuentran por las salas de los artefactos, así que esta parte solo funciona en Claude. En otro lado el juego lo avisa y lo demás sigue igual. Para llevarla a un servidor propio hay que darle a `js/sala.js` un objeto con `presence`, `peers`, `onPeers` y `connected`. El código QR de esa pantalla lleva a la página en Claude.
+- **Dos jugadores, cada quien en su aparato.** Se encuentran por las salas de los artefactos, y el código QR de esa pantalla lleva a la página en Claude. Fuera de ahí se usa el servidor de `servidor/`, explicado abajo.
 - **Avance compartido entre aparatos.** Fuera de Claude, el avance se guarda solo en el navegador.
 
-Al artefacto se sube todo menos `taller/`, `android/` y los archivos de Git.
+Al artefacto se sube todo menos `taller/`, `android/`, `servidor/` y los archivos de Git.
+
+## Dos jugadores por internet
+
+En la aplicación, la sala es un programa pequeño en Cloudflare (`servidor/sala.js`): muestra quién busca pelea y pasa los golpes de un aparato al otro. No guarda nada y cabe en el plan gratis. Los nombres se sortean, así nadie puede escribir groserías. `js/red.js` es la parte del juego que le habla.
+
+1. En Cloudflare, importa este repositorio como Worker, con `servidor` como carpeta raíz.
+2. Pon la dirección que te dé en `SERVIDOR`, al principio de `js/red.js`, con `wss://` adelante y `/sala` al final. Mientras esté vacía, el juego avisa que ahí no se puede.
+
+Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los de la aplicación.
 
 ## Qué hay en cada carpeta
 
@@ -50,6 +59,7 @@ Al artefacto se sube todo menos `taller/`, `android/` y los archivos de Git.
 | `css/`, `fuentes/`, `lib/` | Estilos, letras y three.js 0.169 |
 | `assets/` | Mallas, texturas, arenas y retratos, ya listos |
 | `android/` | La aplicación de Android, el programa que la arma y sus pruebas |
+| `servidor/` | La sala de Dos jugadores por internet |
 | `taller/modelos/` | Los programas que esculpen los monstruos, pintan sus texturas y dibujan las arenas |
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
@@ -74,6 +84,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `pantallas.py` | Pelea del día, noche sin fin, pausas y premios |
 | `toques.py`, `entrenamiento.py` | Botones, gestos y el entrenamiento, con toques reales |
 | `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
+| `en_linea.py` | Buscar rival, unirse, pelear y perder la señal, con el servidor corriendo en la computadora |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
 | `efectos.py` | Que cada voz y cada golpe grabado cargue, suene y no se encime con el vecino |
