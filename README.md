@@ -9,11 +9,10 @@ Boxeo de monstruos en 3D para celular y computadora. Se pelea visto desde atrás
 No hay nada que compilar. Solo hace falta servir la carpeta, porque el navegador no abre módulos con doble clic:
 
 ```bash
-python3 taller/servidor.py          # abre http://localhost:8000
-python3 taller/servidor.py --red    # también desde el celular, en la misma red Wi-Fi
+python3 taller/servidor.py
 ```
 
-Sirve cualquier otro servidor de archivos estáticos.
+Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el celular, si está en la misma red Wi-Fi. Cualquier otro servidor de archivos estáticos funciona igual.
 
 | Acción | Teclado | Celular |
 |---|---|---|
@@ -28,7 +27,7 @@ También funciona con control. En el celular se escoge entre botones y solo gest
 
 ## Qué cambia fuera de Claude
 
-El juego vive como artefacto en Claude y usa dos cosas de ahí:
+La versión en línea es un artefacto de Claude y usa dos cosas de ahí:
 
 - **Dos jugadores, cada quien en su aparato.** Se encuentran por las salas de los artefactos, así que esta parte solo funciona en Claude. En otro lado el juego lo avisa y lo demás sigue igual. Para llevarla a un servidor propio hay que darle a `js/sala.js` un objeto con `presence`, `peers`, `onPeers` y `connected`. El código QR de esa pantalla lleva a la página en Claude.
 - **Avance compartido entre aparatos.** Fuera de Claude, el avance se guarda solo en el navegador.
@@ -51,12 +50,12 @@ La música y los efectos no son archivos: se sintetizan en `js/audio.js`.
 ## Pruebas
 
 ```bash
-pip install -r taller/requisitos.txt    # para las pruebas bastan las tres primeras
+pip install -r taller/requisitos.txt
 cd taller/pruebas
-python3 carrera.py lobo tizon,momia .6  # peleas completas con un piloto automático
+python3 carrera.py lobo tizon,momia .6
 ```
 
-Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al final cuántas fallas hubo.
+Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al final cuántas fallas hubo. De `requisitos.txt`, para las pruebas bastan las tres primeras líneas.
 
 | Prueba | Qué revisa |
 |---|---|
@@ -80,17 +79,19 @@ git clone https://github.com/makehumancommunity/mpfb2 taller/externo/mpfb2
 git -C taller/externo/mpfb2 checkout 30c159e4632ce72a6c0c6ec9650987cf432608cc
 
 cd taller/modelos
-python3 tizon.py                # esculpe y pinta. Los otros: wolf (el lobo), momia, galvano, farol, vesperia, umbra, caballo
-python3 dano.py tizon           # texturas de golpes y heridas
-python3 mon2json.py tizon       # pasa la malla a lo que carga el juego
-python3 pesos.py                # actualiza la barra de carga
+python3 tizon.py            # esculpe y pinta
+python3 dano.py tizon       # golpes y heridas
+python3 mon2json.py tizon   # malla para el juego
+python3 pesos.py            # barra de carga
 ```
 
-Para una arena:
+Los otros son `momia.py`, `galvano.py`, `farol.py`, `vesperia.py`, `umbra.py`, `caballo.py` y `wolf.py`, que hace al lobo.
+
+Una arena se dibuja con Blender (nombre, modos, escala y muestras) y luego se le pone la niebla:
 
 ```bash
-python3 arenas.py _f lobo env,plate 1 64    # la dibuja con Blender: nombre, modo, escala y muestras
-python3 publica_arena.py lobo               # le pone niebla y la deja en assets/
+python3 arenas.py _f lobo env,plate 1 64
+python3 publica_arena.py lobo
 ```
 
 Se usaron en Linux. La primera vez se compila `sculpt.c`, que necesita OpenMP; en Mac instala gcc con Homebrew y dile cuál usar, por ejemplo `CC=gcc-15 python3 tizon.py`.
