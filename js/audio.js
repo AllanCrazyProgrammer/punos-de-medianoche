@@ -190,4 +190,5 @@ export function music(n) {
 export function intensity(v) { inten = v; }
 export function furia(v) { fur = v; suena(); } // -1 se corta la musica, 0 normal, 1 entra la version furiosa de la misma cancion (sintetizada: mas rapida y con mas golpe)
 export const ready = () => !!C;
+export const mudo = () => !C || C.state !== 'running'; // el navegador no deja sonar nada hasta el primer toque
 export const sonando = () => (son ? son.t : null); // para las pruebas

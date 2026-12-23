@@ -54,7 +54,15 @@ function calma() { cam.red = prog.aj.calma ? .15 : 1; arena.red = prog.aj.calma 
 const carga = $('#carga'); let pesoTot = 0, peso0 = 0;
 function cargando(txt, kb, mini) { carga.classList.remove('ido'); carga.classList.toggle('mini', !!mini); $('#cTxt').textContent = txt; pesoTot = kb * 1024; peso0 = loadStats.bytes; pinta(); }
 function pinta() { const b = loadStats.bytes - peso0, u = Math.min(1, b / Math.max(pesoTot, 1)); $('#cBar').style.width = (u * 100).toFixed(1) + '%'; $('#cNum').textContent = pesoTot ? (b / 1048576).toFixed(1) + ' de ' + (pesoTot / 1048576).toFixed(1) + ' MB' : ''; }
-loadStats.on = pinta; const listo = () => carga.classList.add('ido');
+loadStats.on = pinta; const listo = () => { if (!puerta) carga.classList.add('ido'); };
+// la cancion de la portada suena con la portada. Si el navegador pide un toque antes, se pide aqui, no a media partida
+let puerta = null;
+function entrada() {
+  if (!au.mudo()) { puerta = null; listo(); return; }
+  carga.classList.remove('mini'); carga.classList.add('toca'); $('#cTxt').textContent = tactil ? 'Toca para empezar' : 'Haz clic o presiona una tecla para empezar'; $('#cNum').textContent = '';
+  const tecla = e => { if (['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); puerta(); };
+  puerta = () => { au.unlock(); puerta = null; carga.classList.remove('toca'); carga.removeEventListener('click', puerta0); removeEventListener('keydown', tecla, true); listo(); foco('#oP'); }; const puerta0 = puerta; carga.addEventListener('click', puerta0); addEventListener('keydown', tecla, true);
+}
 const falta = (ids, ar) => ids.reduce((s, i) => s + (game.chars.has(i) ? 0 : PESOS[i] || 0), 0) + (ar && !game.arOk?.has(ar) ? PESOS['arena_' + ar] || 0 : 0);
 async function trae(id) { // personaje con cache de tres
   let c = game.chars.get(id); if (c) { game.chars.delete(id); game.chars.set(id, c); return c; }
@@ -211,11 +219,11 @@ function suelta() { if (game.f) for (const k in game.f.held) game.f.held[k] = fa
 const man = game.man = new Mandos({ prog: () => prog, game, manda, pon, guarda, S, au, tactil });
 const TE = { ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der', ArrowDown: 'abajo', KeyS: 'abajo', ArrowUp: 'guardia', KeyW: 'guardia', KeyJ: 'jab', KeyZ: 'jab', KeyK: 'gancho', KeyX: 'gancho', KeyL: 'cuerpo', KeyC: 'cuerpo', KeyI: 'upper', KeyV: 'upper', KeyU: 'tecnica', Space: 'poder', KeyO: 'poder' };
 addEventListener('keydown', e => { au.unlock(); if (!document.body.classList.contains('teclas') && !tactil) document.body.classList.add('teclas'); if (e.code === 'Escape' || e.code === 'KeyP') { if (game.f) { pausa(); e.preventDefault(); } return; } const a = TE[e.code]; if (!a || !game.f || game.pausa || pant.querySelector('button')) return; e.preventDefault(); if (e.repeat) return; bt(a) && bt(a).classList.add('on'); manda(a, true); });
-addEventListener('keyup', e => { const a = TE[e.code]; if (!a) return; bt(a) && bt(a).classList.remove('on'); manda(a, false); }); addEventListener('blur', suelta); addEventListener('pointerdown', () => au.unlock(), { capture: true });
+addEventListener('keyup', e => { const a = TE[e.code]; if (!a) return; bt(a) && bt(a).classList.remove('on'); manda(a, false); }); addEventListener('blur', suelta); for (const e of ['pointerdown', 'pointerup', 'touchend']) addEventListener(e, () => au.unlock(), { capture: true }); // con el dedo, el permiso para sonar llega al levantarlo
 addEventListener('touchmove', e => { if (!e.target.closest('.caja,.tira,ol,input,.cmp,.asp,.dos,.dsel,#fB')) e.preventDefault(); }, { passive: false });
 const PA = { 0: 'cuerpo', 1: 'gancho', 2: 'jab', 3: 'upper', 4: 'guardia', 5: 'tecnica', 6: 'guardia', 7: 'poder', 12: 'guardia', 13: 'abajo', 14: 'izq', 15: 'der' }; let pv = {};
 function padMenu(i) { if (i === 0) { const f = document.activeElement; f && f.click && f !== document.body ? f.click() : pant.querySelector('button')?.focus(); } else if (i >= 12) { const L = [...pant.querySelectorAll('button:not([disabled])')], k = L.indexOf(document.activeElement); L[(k + (i === 13 || i === 15 ? 1 : L.length - 1)) % L.length]?.focus(); } }
-function pad() { let g; try { g = [...navigator.getGamepads()].find(x => x && x.connected); } catch (e) { return; } if (!g) return; const n = {}; g.buttons.forEach((b, i) => { if (b.pressed) n[i] = 1; }); const x = g.axes[0] || 0, y = g.axes[1] || 0; if (x < -.55) n[14] = 1; if (x > .55) n[15] = 1; if (y > .55) n[13] = 1; if (y < -.6) n[12] = 1; for (const i in n) if (!pv[i]) { au.unlock(); if (+i === 9) pausa(); else if (game.f && !game.pausa && !pant.querySelector('button')) manda(PA[i], true); else padMenu(+i); } for (const i in pv) if (!n[i] && PA[i]) manda(PA[i], false); pv = n; }
+function pad() { let g; try { g = [...navigator.getGamepads()].find(x => x && x.connected); } catch (e) { return; } if (!g) return; const n = {}; g.buttons.forEach((b, i) => { if (b.pressed) n[i] = 1; }); const x = g.axes[0] || 0, y = g.axes[1] || 0; if (x < -.55) n[14] = 1; if (x > .55) n[15] = 1; if (y > .55) n[13] = 1; if (y < -.6) n[12] = 1; for (const i in n) if (!pv[i]) { au.unlock(); if (puerta) puerta(); else if (+i === 9) pausa(); else if (game.f && !game.pausa && !pant.querySelector('button')) manda(PA[i], true); else padMenu(+i); } for (const i in pv) if (!n[i] && PA[i]) manda(PA[i], false); pv = n; }
 
 // ------------------------------------------------ bucle
 let last = 0, ms = 16, cuadros = 0, baja = 0;
@@ -230,9 +238,10 @@ function avanza(dt) {
 game.avanza = avanza; game.api = { MT, SALA, viste, une, puntos, prepara, titulo, fichas, cartel, entrena, abre, gloria, ajustes, finPelea, trae, traeArena, empieza, calidad, talla, prog: () => prog, cam, get fx() { return fx; }, get pipe() { return pipe; }, get arena() { return arena; }, get solo() { return solo; }, manda, M, THREE };
 function fallo(e) { console.error(e); carga.classList.remove('ido'); $('#cTxt').textContent = 'No se pudo cargar. Revisa tu conexión y vuelve a abrir la página.'; $('#cNum').textContent = ''; }
 async function inicio() {
+  puerta = () => {}; if (!document.hidden) au.unlock(); au.music('titulo');
   try { pipe = new Pipe($('#lienzo')); } catch (e) { $('#cTxt').textContent = 'Este navegador no tiene WebGL activo. Prueba con Chrome, Safari o Firefox actualizados.'; return; }
   $('#lienzo').addEventListener('webglcontextlost', e => { e.preventDefault(); carga.classList.remove('ido'); $('#cTxt').textContent = 'El sistema cerró los gráficos. Vuelve a cargar la página para seguir.'; });
   arena = new Arena(pipe); fx = new FX(arena.scene, pipe); U.furTex.value = makeFurTexture(); calidad(nivelCal); aplica(); addEventListener('resize', talla); addEventListener('orientationchange', () => setTimeout(talla, 250)); if (!tactil) document.body.classList.add('teclas'); else $('#lvT').textContent = 'Toca rápido la pantalla';
-  try { cargando('Afilando garras', falta([prog.elegido], prog.elegido) + (PESOS.comun || 0)); await fx.load(); await titulo(); game.listo = true; } catch (e) { fallo(e); return; } requestAnimationFrame(t => { last = t; requestAnimationFrame(cuadro); });
+  try { cargando('Afilando garras', falta([prog.elegido], prog.elegido) + (PESOS.comun || 0)); await fx.load(); await titulo(); game.listo = true; entrada(); } catch (e) { fallo(e); return; } requestAnimationFrame(t => { last = t; requestAnimationFrame(cuadro); });
 }
 inicio();

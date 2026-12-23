@@ -66,6 +66,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `toques.py`, `entrenamiento.py` | Botones, gestos y el entrenamiento, con toques reales |
 | `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
+| `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
 
