@@ -157,7 +157,7 @@ function aplica() { au.volume(prog.aj.mus / 100, prog.aj.son / 100); ui.vibra = 
 
 // ------------------------------------------------ pelea
 async function prepara(r, op) {
-  if (!op || typeof op !== 'object') op = {}; const yo = prog.elegido, c = CHARS[r], J = CHARS[yo]; game.pan = 'vs'; game.guia = null; game.tk = (game.tk || 0) + 1; const tk = game.tk; cargando(`${J.nombre} contra ${c.nombre}`, falta([yo, r], r), 1); pon(''); au.music(null); au.precarga(op.ar || r, 'furia');
+  if (!op || typeof op !== 'object') op = {}; const yo = prog.elegido, c = CHARS[r], J = CHARS[yo]; game.pan = 'vs'; game.guia = null; game.tk = (game.tk || 0) + 1; const tk = game.tk; cargando(`${J.nombre} contra ${c.nombre}`, falta([yo, r], r), 1); pon(''); au.music(null); au.precarga(op.ar || r);
   try { const cj = await trae(yo); const [cr] = await Promise.all([trae(r), traeArena(r)]); if (tk !== game.tk) return; await pipe.calienta(arena.scene, cam.c, [cj.root, cr.root]); if (tk !== game.tk) return; empieza(yo, r, cj, cr, op); listo(); } catch (e) { fallo(e); }
 }
 function empieza(yo, r, cj, cr, op = {}) {

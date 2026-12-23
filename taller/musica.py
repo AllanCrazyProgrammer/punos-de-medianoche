@@ -9,15 +9,17 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 RAIZ = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/..') + '/'; SR = 48000; sal = RAIZ + 'assets/musica/'
 # nombre: (volumen en LUFS, [inicio mínimo, inicio máximo, final mínimo, final máximo] de la vuelta en segundos, fundido)
-# sin vuelta, la canción suena una vez
+# sin vuelta, la canción suena una vez. Las de furia llevan además cuántos semitonos se aceleran, como un disco más rápido, para que siempre corran más que la canción normal
 T = {
     'menu-titulo': (-16, [6, 40, 90, 124], .08), 'menu-sala': (-19, [4, 40, 95, 132], 1.2), 'victoria': (-15, None, 0), 'derrota': (-17, None, 0),
     'vukan': (-16, [3, 35, 100, 131], .05), 'neferkal': (-16, [7, 40, 100, 133], .05), 'galvano': (-16, [7, 40, 95, 130], .05), 'farol': (-16, [8, 40, 100, 132], .08),
-    'vesperia': (-16, [2, 35, 100, 135], .05), 'umbra': (-16, [3, 35, 100, 133], .05), 'tizon': (-16, [2, 35, 100, 137], .05), 'furia': (-15, [0.5, 30, 55, 88], .04),
+    'vesperia': (-16, [2, 35, 100, 135], .05), 'umbra': (-16, [3, 35, 100, 133], .05), 'tizon': (-16, [2, 35, 100, 137], .05),
+    'vukan-furia': (-15, [1, 28, 52, 86], .04, 2), 'neferkal-furia': (-15, [1, 32, 60, 96], .04, 0), 'galvano-furia': (-15, [1, 32, 60, 97], .04, 0), 'farol-furia': (-15, [1, 28, 48, 80], .05, 2),
+    'vesperia-furia': (-15, [1, 32, 60, 96], .04, 0), 'umbra-furia': (-15, [1, 28, 45, 84], .04, 2), 'tizon-furia': (-15, [1, 28, 52, 87], .04, 2),
 }
 
-def lee(f, sr=SR, ch=2):
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ar', str(sr), '-ac', str(ch), '-'], capture_output=True, check=True).stdout
+def lee(f, sr=SR, ch=2, st=0):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, *(['-af', f'aresample={SR},asetrate={round(SR * 2 ** (st / 12))}'] if st else []), '-f', 'f32le', '-ar', str(sr), '-ac', str(ch), '-'], capture_output=True, check=True).stdout
     return np.frombuffer(r, np.float32).reshape(-1, ch).copy()
 
 def lufs(f):
@@ -47,7 +49,9 @@ def vuelta(x, lim):
     return mejor[1:]
 
 def hace(orig, n):
-    nivel, lim, xf = T[n]; x = lee(orig + n + '.wav'); info = 'una vez'; d = {}
+    nivel, lim, xf, *ira = T[n]; x = lee(orig + n + '.wav', st=ira[0] if ira else 0); info = 'una vez'; d = {}
+    if ira:  # la furia entra de golpe: fuera el silencio del principio
+        e = np.convolve(np.abs(x).max(1), np.ones(480) / 480, 'same'); u = max(0, int(np.nonzero(e > .25 * np.median(e))[0][0]) - 240); x = x[u:]; x[:96] *= np.linspace(0, 1, 96)[:, None]
     if lim:
         a, z, v, c = vuelta(x, lim); k = int(xf * SR); t = np.linspace(0, np.pi / 2, k)[:, None]; f0, f1 = np.cos(t), np.sin(t); y = x[:z].copy(); y[z - k:] = x[z - k:z] * f0 + x[a - k:a] * f1
         x = np.concatenate([y, x[a:a + SR // 2]]); d = {'a': round(a / SR, 5), 'b': round(z / SR, 5)}; info = f'vuelta {a/SR:.2f} a {z/SR:.2f} s, parecido {v:.2f}, golpes {c:.2f}'

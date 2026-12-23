@@ -152,9 +152,10 @@ function play(tr, s, t, sd) {
 }
 // ---------------------------------------------------------------- canciones
 // tema del juego: archivo. 'menu' es la calmada de escoger y esperar; 'titulo', la de la portada
-const ARCH = { titulo: 'menu-titulo', menu: 'menu-sala', victoria: 'victoria', derrota: 'derrota', lobo: 'vukan', momia: 'neferkal', galvano: 'galvano', farol: 'farol', vesperia: 'vesperia', umbra: 'umbra', tizon: 'tizon', furia: 'furia' };
+const ARCH = { titulo: 'menu-titulo', menu: 'menu-sala', victoria: 'victoria', derrota: 'derrota', lobo: 'vukan', momia: 'neferkal', galvano: 'galvano', farol: 'farol', vesperia: 'vesperia', umbra: 'umbra', tizon: 'tizon' };
+for (const t of ['lobo', 'momia', 'galvano', 'farol', 'vesperia', 'umbra', 'tizon']) ARCH[t + '!'] = ARCH[t] + '-furia'; // con '!', la misma cancion en furia
 const SINT = t => t === 'titulo' ? 'menu' : t, GRAB = 1.6, TOPE = 330; // volumen de lo grabado junto a los efectos; segundos de canciones abiertas a la vez
-const cajas = new Map(); let son = null, espera = 0, punto = 0; // son: lo que suena; espera: hasta cuando se aguanta en silencio una descarga; punto: por donde iba la arena al entrar la furia
+const cajas = new Map(); let son = null, espera = 0, punto = 0; // son: lo que suena; espera: hasta cuando se aguanta en silencio una descarga; punto: por donde iba la cancion al entrar la furia
 function abre(d) { // a 32 kHz pesa un tercio menos en memoria y no se nota
   const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let o; try { o = new OC(2, 1, 32000); } catch (e) { o = new OC(2, 1, 44100); }
   return new Promise((si, no) => { const p = o.decodeAudioData(d, si, no); if (p && p.catch) p.catch(no); });
@@ -164,7 +165,7 @@ function trae(t) {
   c.p = fetch(`assets/musica/${ARCH[t]}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(abre).then(b => { c.b = b; limpia(); suena(); }).catch(() => { c.mal = 1; setTimeout(() => { if (cajas.get(t) === c) cajas.delete(t); }, 20000); if (t === track) espera = 0; });
   return c;
 }
-function limpia() { let s = 0; for (const c of cajas.values()) s += c.b ? c.b.duration : 0; for (const [t, c] of cajas) { if (s <= TOPE) return; if (!c.b || t === track || (son && t === son.t) || (t === 'furia' && track && !['titulo', 'menu'].includes(track))) continue; s -= c.b.duration; cajas.delete(t); } }
+function limpia() { let s = 0; for (const c of cajas.values()) s += c.b ? c.b.duration : 0; for (const [t, c] of cajas) { if (s <= TOPE) return; if (!c.b || t === track || (son && t === son.t) || t === track + '!') continue; s -= c.b.duration; cajas.delete(t); } }
 function calla(d) { if (!son) return; const { s, g, t } = son, a = C.currentTime; if (t === track && fur) punto = donde(); son = null; s.onended = null; const v = g.gain.value; g.gain.cancelScheduledValues(a); g.gain.setValueAtTime(v, a); g.gain.setTargetAtTime(0, a, d / 3); s.stop(a + d * 1.6); s.addEventListener('ended', () => g.disconnect()); }
 function donde() { const { s, t0, de } = son, x = de + Math.max(0, C.currentTime - t0); return s.loop && x > s.loopEnd ? s.loopStart + (x - s.loopEnd) % (s.loopEnd - s.loopStart) : x; }
 function toca(t, b, de, d) {
@@ -175,18 +176,18 @@ function toca(t, b, de, d) {
 // pone lo que toca segun el tema y la furia; se llama cada vez que algo cambia o termina de cargar
 function suena() {
   if (!C) return; if (fur < 0 || !track) { calla(fur < 0 ? .3 : .6); return; }
-  const F = fur > 0 && cajas.get('furia'), t = F && F.b ? 'furia' : track; if (son && son.t === t) return;
+  const F = fur > 0 && ARCH[track + '!'] && trae(track + '!'), t = F && F.b ? track + '!' : track, ira = t !== track; if (son && son.t === t) return;
   const c = trae(t); if (!c.b) { if (son && son.t !== track) calla(.8); return; }
-  const vuelve = son && son.t === 'furia' || (t === track && punto > 0); calla(t === 'furia' ? .12 : .9); toca(t, c.b, t === track ? punto : 0, t === 'furia' ? 0 : vuelve ? .7 : t === 'menu' ? 1 : 0); if (t === track) punto = 0;
+  const vuelve = son && son.t === track + '!' || (t === track && punto > 0); calla(ira ? .12 : .9); toca(t, c.b, t === track ? punto : 0, ira ? 0 : vuelve ? .7 : t === 'menu' ? 1 : 0); if (t === track) punto = 0;
 }
 // cancion de una sola vez al terminar la pelea; al acabarse sigue la de los menus. Dice si la hay
 function remate(t) { const c = cajas.get(t); if (c && c.b) { music(t); return true; } setTimeout(() => { if (!track) music('menu'); }, 3500); return false; }
-export function precarga(...l) { return Promise.all(l.filter(t => ARCH[t]).map(t => trae(t).p)); }
+export function precarga(...l) { return Promise.all(l.flatMap(t => [t, t + '!']).filter(t => ARCH[t]).map(t => trae(t).p)); } // la de un monstruo trae tambien su furia
 export function music(n) {
   fur = 0; n = n && ARCH[n] ? n : null; if (track === n) { suena(); return; } track = n; step = 0; punto = 0; if (C) { nextT = C.currentTime + .08; espera = C.currentTime + 5; }
   if (n) { const c = trae(n); if (c.mal) espera = 0; } suena();
 }
 export function intensity(v) { inten = v; }
-export function furia(v) { fur = v; suena(); } // -1 se corta la musica, 0 normal, 1 entra la cancion de la furia (sintetizada: mas rapida y con mas golpe)
+export function furia(v) { fur = v; suena(); } // -1 se corta la musica, 0 normal, 1 entra la version furiosa de la misma cancion (sintetizada: mas rapida y con mas golpe)
 export const ready = () => !!C;
 export const sonando = () => (son ? son.t : null); // para las pruebas

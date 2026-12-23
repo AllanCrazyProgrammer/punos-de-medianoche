@@ -45,7 +45,7 @@ Al artefacto se sube todo menos `taller/` y los archivos de Git.
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
 
-Los efectos no son archivos: se sintetizan en `js/audio.js`. La música sí: son doce canciones en `assets/musica/`. Si una no carga, el juego toca en su lugar un tema sintetizado.
+Los efectos no son archivos: se sintetizan en `js/audio.js`. La música sí: son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
 
 ## Pruebas
 
