@@ -5,3 +5,4 @@
 # mallas y biblioteca: archivos de una sola línea enorme, no vale la pena comparar su texto
 assets/*.json -text -diff linguist-generated
 lib/*.min.js -diff linguist-vendored
+*.mp3 binary

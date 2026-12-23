@@ -5,7 +5,7 @@ import { GOLPES, COMBOS, ESTILO } from './golpes.js';
 import { clamp, lerp } from './actor.js';
 import { CHARS, tir, vue } from './chars.js';
 import { cuadra } from './caballo.js';
-import { S, intensity } from './audio.js';
+import { S, intensity, music, precarga } from './audio.js';
 import { Heridas } from './dano.js';
 import { GUARDIAS } from './guardias.js';
 import { Furia } from './furia.js';
@@ -206,11 +206,11 @@ export class Fight {
   caeR() {
     const R = this.R; this.fu.cae(); this.setR('cae'); R.cola = []; R.caidas++; this.seqR = null; this.fx.trailOff(this.aR); this.fase = 'cuentaR'; this.ct = -.42; this.cn = 0; this.J.combo = 0; this.setJ('libre'); this.aR.ch.cu.uRim.value.set(0, 0, 0); this.limpiaAmb();
     if (!this.ult || this.ult.t !== this.t) this.ult = { p: this.aimHead().clone(), s: this.J.lado || -1, h: this.aR.headC(V()), t: this.t };
-    this.stats.fin = this.ultG; const max = this.rg.caidasR, final = R.caidas >= max; this.slow(.14, .85); this.cam.modo('ko', 1.5); this.pipe.fx.radial = .25; S.punch(1.9); S.crowd(2, 3); this.cara(this.aR, 'dolorA', { d: .9, a: .01, s: .3, pri: 3 }); this.cara(this.aJ, 'risa', { tras: .45, d: 2.6, a: .15, s: .4 }); this.aR.play(M.cae, { speed: .95 }); if (this.aR.jin) this.aR.jin.rueda(this.J.lado || 1); this.seq([[.60, () => { if (this.fase === 'cuentaR') this.ui.cuenta(0, 'R'); S.fall(); this.cam.shake(1.1); this.fx.puff(V(0, .06, this.aR.base.z - .9), '#8a8078', 12, .55, .35); this.arena.shake = 1.4; }]]); this.furia(.3);
+    this.stats.fin = this.ultG; const max = this.rg.caidasR, final = R.caidas >= max; this.slow(.14, .85); this.cam.modo('ko', 1.5); this.pipe.fx.radial = .25; S.punch(1.9); S.grito(this.cr.voz); S.crowd(2, 3); this.cara(this.aR, 'dolorA', { d: .9, a: .01, s: .3, pri: 3 }); this.cara(this.aJ, 'risa', { tras: .45, d: 2.6, a: .15, s: .4 }); this.aR.play(M.cae, { speed: .95 }); if (this.aR.jin) this.aR.jin.rueda(this.J.lado || 1); this.seq([[.60, () => { if (this.fase === 'cuentaR') this.ui.cuenta(0, 'R'); S.fall(); this.cam.shake(1.1); this.fx.puff(V(0, .06, this.aR.base.z - .9), '#8a8078', 12, .55, .35); this.arena.shake = 1.4; }]]); this.furia(.3);
     R.subeEn = final ? 99 : R.rev && this.idR === 'momia' ? 3 : R.caidas === 1 ? 4 + (Math.random() * 4 | 0) : Math.random() < .2 ? 99 : 7 + (Math.random() * 3 | 0);
   }
   caeJ() {
-    const J = this.J; if (this.fase !== 'pelea') return; this.setJ('cae'); J.caidas++; this.fase = 'cuentaJ'; this.ct = 0; this.cn = 0; this.mashN = 0; this.R.cola = []; this.setR('espera'); this.R.espera = 9; this.seqR = null; this.fx.trailOff(this.aR); this.limpiaAmb(); this.slow(.2, .6); S.punch(1.8); S.crowd(1.6, 2.5); this.cara(this.aR, 'risa', { tras: .5, d: 3.4, a: .2, s: .5, pri: 2 }); this.aJ.play(M.caeJ); if (this.aJ.jin) this.aJ.jin.rueda(-1); this.cam.modo('caeJ', 2); this.seq([[.5, () => { S.fall(); this.cam.shake(1); }], [1.0, () => this.aR.play(this.mR('provoca'))]]); this.pipe.fx.hurt = 1;
+    const J = this.J; if (this.fase !== 'pelea') return; this.setJ('cae'); J.caidas++; this.fase = 'cuentaJ'; this.ct = 0; this.cn = 0; this.mashN = 0; this.R.cola = []; this.setR('espera'); this.R.espera = 9; this.seqR = null; this.fx.trailOff(this.aR); this.limpiaAmb(); this.slow(.2, .6); S.punch(1.8); S.grito(this.cj.voz); S.crowd(1.6, 2.5); this.cara(this.aR, 'risa', { tras: .5, d: 3.4, a: .2, s: .5, pri: 2 }); this.aJ.play(M.caeJ); if (this.aJ.jin) this.aJ.jin.rueda(-1); this.cam.modo('caeJ', 2); this.seq([[.5, () => { S.fall(); this.cam.shake(1); }], [1.0, () => this.aR.play(this.mR('provoca'))]]); this.pipe.fx.hurt = 1;
     if (J.rev) { J.rev = 0; this.stats.rev++; this.seq([[1.5, () => { this.ui.aviso('Dos veces muerto', 'oro'); this.fx.rise(this.aJ.chest(), '#ffcf6a', 40, 0, .08, 2.4, .5, 1.2); S.sand(1.2); this.subeJ(.42); }]]); this.mashNeed = 999; return; } if (this.rg.unaJ) { this.fase = 'caido'; this.seq([[2.3, () => this.final(false, 'nocaut')]]); return; } this.mashNeed = [12, 24, 40, 998][Math.min(3, J.caidas - 1)]; this.ui.cuenta(0, 'J'); this.ui.levanta(0);
   }
   mash() { if (this.mashNeed === 999 || this.ct < .6) return; this.mashN++; S.heart(); this.vib(8); this.aJ.hit({ spit: -120, py: .8 }); this.cara(this.aJ, 'esfuerzo', { d: .35, a: .03, pri: 1 }); this.ui.levanta(this.mashN / this.mashNeed); if (this.mashN >= this.mashNeed) this.subeJ([.6, .46, .34, .25][Math.min(3, this.J.caidas - 1)]); }
@@ -222,7 +222,7 @@ export class Fight {
     if (this.fase === 'cuentaR' && this.cn >= this.R.subeEn) this.subeR();
   }
   final(gana, por) {
-    if (this.fase === 'fin') return; this.fu.apaga(); this.fase = 'fin'; this.gana = gana; this.por = por; this.limpiaAmb(); intensity(0); this.ui.cuenta(-1); this.ui.levanta(-1); this.ui.manos(0); S.bell(3); S.crowd(2.2, 4); this.arena.excite = 2; const A = gana ? this.aJ : this.aR; if (!gana && por !== 'nocaut') this.aJ.play(M.derrota); if (gana && por !== 'nocaut') this.aR.play(M.derrota); if (por !== 'nocaut') this.cara(gana ? this.aR : this.aJ, 'triste', { d: 1e9, a: .4, pri: 9 });
+    if (this.fase === 'fin') return; this.fu.apaga(); this.fase = 'fin'; this.gana = gana; this.por = por; this.limpiaAmb(); intensity(0); music(null); precarga(gana ? 'victoria' : 'derrota'); this.ui.cuenta(-1); this.ui.levanta(-1); this.ui.manos(0); S.bell(3); S.crowd(2.2, 4); this.arena.excite = 2; const A = gana ? this.aJ : this.aR; if (!gana && por !== 'nocaut') this.aJ.play(M.derrota); if (gana && por !== 'nocaut') this.aR.play(M.derrota); if (por !== 'nocaut') this.cara(gana ? this.aR : this.aJ, 'triste', { d: 1e9, a: .4, pri: 9 });
     this.seq([[.5, () => { if (gana) { this.aJ.facing = 1; this.aJ.base.set(0, 0, .25); this.aJ.pv.set(0, 0, 0); this.aR.base.z -= .75; if (por !== 'nocaut') this.aR.base.x = .9; } else { this.aJ.base.x = -.5; } this.cam.modo(gana ? 'victoria' : 'victoriaR'); this.cara(A, 'triunfo', { d: 1e9, a: .15, pri: 9 }); A.play((gana ? this.mJ : this.mR).call(this, 'victoria')); if (A.ch.meshes.alaL) A.wingT = 1; }], [.95, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2)], [.6, () => gana ? S.win() : S.lose()], [3.3, () => this.ui.fin(gana, por, this.stats)]]);
   }
   finAsalto() {
