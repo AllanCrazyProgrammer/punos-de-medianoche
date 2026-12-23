@@ -45,7 +45,7 @@ Al artefacto se sube todo menos `taller/` y los archivos de Git.
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
 
-Los efectos no son archivos: se sintetizan en `js/audio.js`. La música sí: son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
+Las voces de los monstruos, el público, el caballo, los golpes, las caídas y la campana están juntos en `assets/efectos.mp3`; `js/efectos.js` dice dónde empieza cada uno y el juego escoge una variante al azar. Los demás efectos (rayos, agua, fuego, menús) se sintetizan en `js/audio.js`, igual que los grabados si el archivo no carga. La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
 
 ## Pruebas
 
@@ -67,6 +67,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
+| `efectos.py` | Que cada voz y cada golpe grabado cargue, suene y no se encime con el vecino |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
 
@@ -107,6 +108,14 @@ python3 taller/musica.py carpeta_con_los_wav vukan
 ```
 
 Busca dónde da la vuelta sin que se note, empareja el volumen, la pasa a MP3 y apunta la vuelta en `js/canciones.js`.
+
+## Cambiar un efecto
+
+Se editan los cortes de `VOCES` o las recetas de los golpes en `taller/efectos.py`, y se vuelve a armar el archivo:
+
+```bash
+python3 taller/efectos.py carpeta_con_los_wav
+```
 
 ## Agregar un monstruo
 

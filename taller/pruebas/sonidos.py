@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from juega import BANDERAS, direccion
 INI="""const AC=window.AudioContext;window._rec=[];window.AudioContext=class extends AC{constructor(o){super(o);const p=this.createScriptProcessor(4096,2,2);p.onaudioprocess=e=>{if(window._on){window._rec.push(new Float32Array(e.inputBuffer.getChannelData(0)),new Float32Array(e.inputBuffer.getChannelData(1)))}};p.connect(super.destination);this._t=p}get destination(){return this._t||super.destination}};"""
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chrome',args=BANDERAS); g=b.new_page(); g.add_init_script(INI); g.goto(direccion()+'/licencias.txt'); g.evaluate("async()=>{window.A=await import('/js/audio.js');A.unlock();A.volume(.7,.9)}"); time.sleep(.5)
+    b=p.chromium.launch(channel='chrome',args=BANDERAS); g=b.new_page(); g.add_init_script(INI); g.goto(direccion()+'/licencias.txt'); g.evaluate("async()=>{window.A=await import('/js/audio.js');A.unlock();A.volume(.7,.9);await A.efectos()}"); time.sleep(.5)
     sr=g.evaluate("(()=>{return new AudioContext().sampleRate})()"); print('sr',sr)
     def graba(js,s,n):
         g.evaluate("window._rec=[];window._on=1"); g.evaluate(js); time.sleep(s); d=g.evaluate("""()=>{window._on=0;const r=window._rec,n=r.length/2,L=new Int16Array(n*4096*2);for(let i=0;i<n;i++)for(let k=0;k<4096;k++){L[(i*4096+k)*2]=Math.max(-32768,Math.min(32767,r[i*2][k]*20000));L[(i*4096+k)*2+1]=Math.max(-32768,Math.min(32767,r[i*2+1][k]*20000))}let s='';const u=new Uint8Array(L.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}""")

@@ -1,5 +1,6 @@
 Puños de Medianoche: personajes, arenas, animaciones, sonido y código hechos para este juego.
 Música (assets/musica): generada con Suno, plan Pro, en diciembre de 2026, para este juego.
+Efectos (assets/efectos.mp3): voces, público y caballo generados con Suno, plan Pro, en diciembre de 2026; golpes, caídas y campana hechos por computadora con taller/efectos.py.
 
 Piezas de terceros
 - three.js 0.169 (lib/three.module.min.js): licencia MIT, (c) three.js authors.
