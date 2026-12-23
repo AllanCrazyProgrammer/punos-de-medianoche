@@ -31,7 +31,7 @@ El APK está en [la última versión publicada](https://github.com/AllanCrazyPro
 
 Cada cambio en `main` se pone solo al alcance de los teléfonos (`.github/workflows/publica.yml`, que corre `android/publica.py`). Los archivos quedan en el release «contenido», con su huella SHA-256 por nombre; no hay que tocarlo ni borrarlo.
 
-El APK solo se vuelve a armar si cambia algo de `android/`: su pantalla de carga, sus permisos o su ícono. Entonces se sube el número en `android/arma.py` y se firma con la misma llave de siempre, que no está en el repositorio. Con otra llave, Android no deja instalar encima.
+El APK del release «android» también se arma de nuevo con cada cambio, para quien lo baja por primera vez. Se firma con el secreto `FIRMA` del repositorio, que siempre debe ser la misma llave: con otra, Android no deja instalar encima. Si cambia algo de `android/` (la pantalla de carga, los permisos o el ícono), sube el número en `android/arma.py`; eso sí se tiene que descargar e instalar otra vez.
 
 ## Qué cambia fuera de Claude
 
