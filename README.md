@@ -45,7 +45,7 @@ Al artefacto se sube todo menos `taller/` y los archivos de Git.
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
 
-La música y los efectos no son archivos: se sintetizan en `js/audio.js`.
+Los efectos no son archivos: se sintetizan en `js/audio.js`. La música sí: son doce canciones en `assets/musica/`. Si una no carga, el juego toca en su lugar un tema sintetizado.
 
 ## Pruebas
 
@@ -66,6 +66,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `toques.py`, `entrenamiento.py` | Botones, gestos y el entrenamiento, con toques reales |
 | `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
+| `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
 
 `caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.
@@ -96,6 +97,16 @@ python3 publica_arena.py lobo
 
 Se usaron en Linux. La primera vez se compila `sculpt.c`, que necesita OpenMP; en Mac instala gcc con Homebrew y dile cuál usar, por ejemplo `CC=gcc-15 python3 tizon.py`.
 
+## Cambiar una canción
+
+Guarda la nueva en WAV con el nombre que ya tiene en `assets/musica/`, por ejemplo `vukan.wav`, y corre esto. Necesita ffmpeg y numpy.
+
+```bash
+python3 taller/musica.py carpeta_con_los_wav vukan
+```
+
+Busca dónde da la vuelta sin que se note, empareja el volumen, la pasa a MP3 y apunta la vuelta en `js/canciones.js`.
+
 ## Agregar un monstruo
 
 1. **Modelo y arena:** un programa nuevo en `taller/modelos/`, su arena en `arenas.py` y su niebla en `compone.py`.
@@ -108,4 +119,4 @@ Se usaron en Linux. La primera vez se compila `sculpt.c`, que necesita OpenMP; e
 
 ## Licencias
 
-Los personajes, arenas, animaciones, música y código se hicieron para este juego. Las piezas de terceros y sus licencias están en `licencias.txt`.
+Los personajes, arenas, animaciones y código se hicieron para este juego. La música se generó con Suno. Las piezas de terceros y sus licencias están en `licencias.txt`.

@@ -1,0 +1,2 @@
+// Dónde da la vuelta cada canción de assets/musica, en segundos (lo escribe taller/musica.py). Sin puntos, suena una vez
+export const CANCIONES = {"menu-titulo": {"a": 14.101, "b": 111.437}, "menu-sala": {"a": 33.301, "b": 111.152}, "victoria": {}, "derrota": {}, "vukan": {"a": 33.792, "b": 116.647}, "neferkal": {"a": 30.89, "b": 108.451}, "galvano": {"a": 40.021, "b": 102.728}, "farol": {"a": 18.688, "b": 104.976}, "vesperia": {"a": 33.77, "b": 109.862}, "umbra": {"a": 22.08, "b": 121.265}, "tizon": {"a": 34.986, "b": 127.772}, "furia": {"a": 29.866, "b": 55.428}};

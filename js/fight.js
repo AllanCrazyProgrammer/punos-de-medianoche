@@ -5,7 +5,7 @@ import { GOLPES, COMBOS, ESTILO } from './golpes.js';
 import { clamp, lerp } from './actor.js';
 import { CHARS, tir, vue } from './chars.js';
 import { cuadra } from './caballo.js';
-import { S, intensity } from './audio.js';
+import { S, intensity, music, precarga } from './audio.js';
 import { Heridas } from './dano.js';
 import { GUARDIAS } from './guardias.js';
 import { Furia } from './furia.js';
@@ -222,7 +222,7 @@ export class Fight {
     if (this.fase === 'cuentaR' && this.cn >= this.R.subeEn) this.subeR();
   }
   final(gana, por) {
-    if (this.fase === 'fin') return; this.fu.apaga(); this.fase = 'fin'; this.gana = gana; this.por = por; this.limpiaAmb(); intensity(0); this.ui.cuenta(-1); this.ui.levanta(-1); this.ui.manos(0); S.bell(3); S.crowd(2.2, 4); this.arena.excite = 2; const A = gana ? this.aJ : this.aR; if (!gana && por !== 'nocaut') this.aJ.play(M.derrota); if (gana && por !== 'nocaut') this.aR.play(M.derrota); if (por !== 'nocaut') this.cara(gana ? this.aR : this.aJ, 'triste', { d: 1e9, a: .4, pri: 9 });
+    if (this.fase === 'fin') return; this.fu.apaga(); this.fase = 'fin'; this.gana = gana; this.por = por; this.limpiaAmb(); intensity(0); music(null); precarga(gana ? 'victoria' : 'derrota'); this.ui.cuenta(-1); this.ui.levanta(-1); this.ui.manos(0); S.bell(3); S.crowd(2.2, 4); this.arena.excite = 2; const A = gana ? this.aJ : this.aR; if (!gana && por !== 'nocaut') this.aJ.play(M.derrota); if (gana && por !== 'nocaut') this.aR.play(M.derrota); if (por !== 'nocaut') this.cara(gana ? this.aR : this.aJ, 'triste', { d: 1e9, a: .4, pri: 9 });
     this.seq([[.5, () => { if (gana) { this.aJ.facing = 1; this.aJ.base.set(0, 0, .25); this.aJ.pv.set(0, 0, 0); this.aR.base.z -= .75; if (por !== 'nocaut') this.aR.base.x = .9; } else { this.aJ.base.x = -.5; } this.cam.modo(gana ? 'victoria' : 'victoriaR'); this.cara(A, 'triunfo', { d: 1e9, a: .15, pri: 9 }); A.play((gana ? this.mJ : this.mR).call(this, 'victoria')); if (A.ch.meshes.alaL) A.wingT = 1; }], [.95, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2)], [.6, () => gana ? S.win() : S.lose()], [3.3, () => this.ui.fin(gana, por, this.stats)]]);
   }
   finAsalto() {

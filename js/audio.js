@@ -1,4 +1,5 @@
-// Sonido y musica originales, sintetizados en vivo (sin archivos)
+// Sonido: los efectos se sintetizan en vivo y la musica son las canciones de assets/musica. Si una no carga, suena el tema sintetizado
+import { CANCIONES } from './canciones.js';
 let C = null, master, mus, sfx, gm, gs, rev, noiseB, on = { m: .7, s: .9 }, track = null, step = 0, nextT = 0, timer = 0, inten = 0, fur = 0, crowdG = null;
 const R = (a, b) => a + Math.random() * (b - a), mtof = m => 440 * 2 ** ((m - 69) / 12);
 const MUS = .95;
@@ -12,7 +13,7 @@ export function unlock() {
   noiseB = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   rev = C.createConvolver(); const L = C.sampleRate * 2.4 | 0, ir = C.createBuffer(2, L, C.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L, k = .25 + .6 * t; lp += ((Math.random() * 2 - 1) - lp) * (1 - k); q[i] = lp * (1 - t) ** 2.6 * (i < 900 ? i / 900 : 1); } } rev.buffer = ir; const rg = C.createGain(); rg.gain.value = .9; rev.connect(rg); rg.connect(master);
   // murmullo del publico
-  const n = C.createBufferSource(); n.buffer = noiseB; n.loop = true; const b1 = C.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = 420; b1.Q.value = .8; crowdG = C.createGain(); crowdG.gain.value = 0; n.connect(b1); b1.connect(crowdG); crowdG.connect(sfx); crowdG.connect(rev); n.start(); clearInterval(timer); timer = setInterval(tick, 45);
+  const n = C.createBufferSource(); n.buffer = noiseB; n.loop = true; const b1 = C.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = 420; b1.Q.value = .8; crowdG = C.createGain(); crowdG.gain.value = 0; n.connect(b1); b1.connect(crowdG); crowdG.connect(sfx); crowdG.connect(rev); n.start(); clearInterval(timer); timer = setInterval(tick, 45); espera = C.currentTime + 5; suena();
 }
 export function volume(m, s) { on.m = m; on.s = s; if (C) { mus.gain.setTargetAtTime(m * MUS, C.currentTime, .05); sfx.gain.setTargetAtTime(s, C.currentTime, .05); } }
 export function pause(p) { if (C) p ? C.suspend().catch(() => {}) : C.resume().catch(() => {}); }
@@ -106,8 +107,8 @@ export const S = {
   llamarada(d = .9) { if (!C) return; const t = now(); noise(t, .06, d, 1.3, 'lowpass', 2400, 320, .7, sfx, .4); noise(t, .04, d * .8, .5, 'bandpass', 900, 380, .8, sfx, .3); osc('sawtooth', 74, 46, t, .05, d, .22, gs); for (let i = 0; i < 12; i++) noise(t + R(0, d), .001, .02, .7, 'bandpass', R(1500, 4000), 1200, 2); },
   tired() { if (!C) return; const t = now(); noise(t, .10, .22, .10, 'bandpass', 900, 600, 1); noise(t + .36, .10, .22, .08, 'bandpass', 700, 480, 1); },
   unlock() { if (!C) return; const t = now(); [[57, 0], [64, .14], [69, .28], [73, .42], [76, .56], [81, .84]].forEach(([m, d]) => { osc('sawtooth', mtof(m), mtof(m), t + d, .01, .55, .07, sfx, .5); osc('triangle', mtof(m - 12), mtof(m - 12), t + d, .01, .6, .12, sfx, .4); }); osc('sine', 60, 30, t + .84, .004, .8, .7); noise(t + .84, .01, 1.4, .14, 'highpass', 5000, 3000, .7, sfx, .5); },
-  win() { if (!C) return; const t = now(); [[50, 57, 62], [53, 60, 65], [55, 62, 67], [57, 64, 69, 73]].forEach((c, i) => c.forEach(m => { osc('sawtooth', mtof(m), mtof(m), t + i * .24, .01, i === 3 ? 1.6 : .28, .115, sfx, .5); osc('triangle', mtof(m + 12), mtof(m + 12), t + i * .24, .01, i === 3 ? 1.4 : .25, .09, sfx, .5); })); },
-  lose() { if (!C) return; const t = now(); [[57, 60, 64], [55, 58, 62], [53, 56, 60], [45, 52, 57, 60]].forEach((c, i) => c.forEach(m => osc('triangle', mtof(m), mtof(m), t + i * .42, .03, i === 3 ? 2 : .5, .12, sfx, .6))); }
+  win() { if (!C || remate('victoria')) return; const t = now(); [[50, 57, 62], [53, 60, 65], [55, 62, 67], [57, 64, 69, 73]].forEach((c, i) => c.forEach(m => { osc('sawtooth', mtof(m), mtof(m), t + i * .24, .01, i === 3 ? 1.6 : .28, .115, sfx, .5); osc('triangle', mtof(m + 12), mtof(m + 12), t + i * .24, .01, i === 3 ? 1.4 : .25, .09, sfx, .5); })); },
+  lose() { if (!C || remate('derrota')) return; const t = now(); [[57, 60, 64], [55, 58, 62], [53, 56, 60], [45, 52, 57, 60]].forEach((c, i) => c.forEach(m => osc('triangle', mtof(m), mtof(m), t + i * .42, .03, i === 3 ? 2 : .5, .12, sfx, .6))); }
 };
 // ---------------------------------------------------------------- musica
 // escalas y motivos propios; grados de la escala, null = silencio
@@ -135,7 +136,7 @@ function voice(kind, m, t, d, p) {
 }
 function lpo(type, f, t, a, d, p, cut, out, send, det = 0, cut2 = 0) { const o = C.createOscillator(), g = C.createGain(), l = C.createBiquadFilter(); o.type = type; o.frequency.value = f; o.detune.value = det; l.type = 'lowpass'; l.frequency.setValueAtTime(cut, t); if (cut2) l.frequency.exponentialRampToValueAtTime(cut2, t + a + d); l.Q.value = .8; env(g, t, a, d, p); o.connect(l); l.connect(g); g.connect(out); if (send) { const s = C.createGain(); s.gain.value = send; g.connect(s); s.connect(rev); } o.start(t); o.stop(t + a + d + .05); }
 function tick() {
-  if (!C || !track || C.state !== 'running') return; const tr = TR[track], sd = 60 / tr.bpm / 4 / (fur > 0 ? 1.12 : 1); if (fur < 0) { nextT = C.currentTime + .05; step = 0; return; } if (nextT < C.currentTime - .3) nextT = C.currentTime + .05;
+  if (!C || !track || !TR[SINT(track)] || C.state !== 'running') return; if (son || C.currentTime < espera) { nextT = C.currentTime + .05; step = 0; return; } const tr = TR[SINT(track)], sd = 60 / tr.bpm / 4 / (fur > 0 ? 1.12 : 1); if (fur < 0) { nextT = C.currentTime + .05; step = 0; return; } if (nextT < C.currentTime - .3) nextT = C.currentTime + .05;
   while (nextT < C.currentTime + .16) { play(tr, step, nextT, sd); nextT += sd; step++; }
 }
 function play(tr, s, t, sd) {
@@ -144,12 +145,48 @@ function play(tr, s, t, sd) {
   if (s % bar === 0) { const c = tr.pad[Math.floor(s / bar) % tr.pad.length]; for (const d of c) for (const e of [-7, 7]) lpo('sawtooth', mtof(deg(tr, d) + 12), t, .35, sd * bar * .95, .058, 1000 + 700 * inten, mus, .5, e); }
   const l = tr.lead[s % tr.lead.length]; if (l !== null && l !== undefined && full && (cyc % 4 !== 3 || inten > .6)) voice(tr.lv, deg(tr, l) + 12 + (cyc % 8 >= 6 && inten > .5 ? 12 : 0), t, sd * 1.5, .23);
   if (tr.k[i] === 'x') { osc('sine', 130, 44, t, .002, .18, .40, gm); noise(t, .001, .03, .30, 'bandpass', 1400, 600, .8, mus); }
-  if (tr.s[i] === 'x' && (full || track === 'menu')) { osc('triangle', 220, 130, t, .001, .10, .16, gm); noise(t, .001, .11, .34, 'bandpass', 1800, 1000, .7, mus, .15); }
+  if (tr.s[i] === 'x' && (full || SINT(track) === 'menu')) { osc('triangle', 220, 130, t, .001, .10, .16, gm); noise(t, .001, .11, .34, 'bandpass', 1800, 1000, .7, mus, .15); }
   if (tr.h[i] === 'x' && (full || inten > .1)) noise(t, .001, .035, .07 + .04 * inten, 'highpass', 6500, 7000, .7, mus);
   if (fur > 0) { if (i % 4 === 2) { osc('sine', 118, 44, t, .002, .13, .30, gm); noise(t, .001, .02, .16, 'bandpass', 1300, 700, .8, mus); } if (s % bar === 0) { const q = mtof(deg(tr, tr.bass[0] || 0) - 12); lpo('sawtooth', q, t, .02, sd * bar * .9, .10, 340, gm, .1, 7); } if (i % 8 === 4) lpo('square', mtof(deg(tr, 7 + (s % 3)) + 12), t, .002, sd * .9, .05, 2600, mus, .3, 9, 700); }
   if (inten > .55 && i % 4 === 2) noise(t, .001, .05, .05, 'bandpass', 3800, 2500, 2, mus);
 }
-export function music(n) { fur = 0; if (track === n) return; track = n && TR[n] ? n : null; step = 0; if (C) nextT = C.currentTime + .08; }
+// ---------------------------------------------------------------- canciones
+// tema del juego: archivo. 'menu' es la calmada de escoger y esperar; 'titulo', la de la portada
+const ARCH = { titulo: 'menu-titulo', menu: 'menu-sala', victoria: 'victoria', derrota: 'derrota', lobo: 'vukan', momia: 'neferkal', galvano: 'galvano', farol: 'farol', vesperia: 'vesperia', umbra: 'umbra', tizon: 'tizon', furia: 'furia' };
+const SINT = t => t === 'titulo' ? 'menu' : t, GRAB = 1.6, TOPE = 330; // volumen de lo grabado junto a los efectos; segundos de canciones abiertas a la vez
+const cajas = new Map(); let son = null, espera = 0, punto = 0; // son: lo que suena; espera: hasta cuando se aguanta en silencio una descarga; punto: por donde iba la arena al entrar la furia
+function abre(d) { // a 32 kHz pesa un tercio menos en memoria y no se nota
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let o; try { o = new OC(2, 1, 32000); } catch (e) { o = new OC(2, 1, 44100); }
+  return new Promise((si, no) => { const p = o.decodeAudioData(d, si, no); if (p && p.catch) p.catch(no); });
+}
+function trae(t) {
+  let c = cajas.get(t); if (c) { cajas.delete(t); cajas.set(t, c); return c; } c = { b: null, mal: 0 }; cajas.set(t, c);
+  c.p = fetch(`assets/musica/${ARCH[t]}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(abre).then(b => { c.b = b; limpia(); suena(); }).catch(() => { c.mal = 1; setTimeout(() => { if (cajas.get(t) === c) cajas.delete(t); }, 20000); if (t === track) espera = 0; });
+  return c;
+}
+function limpia() { let s = 0; for (const c of cajas.values()) s += c.b ? c.b.duration : 0; for (const [t, c] of cajas) { if (s <= TOPE) return; if (!c.b || t === track || (son && t === son.t) || (t === 'furia' && track && !['titulo', 'menu'].includes(track))) continue; s -= c.b.duration; cajas.delete(t); } }
+function calla(d) { if (!son) return; const { s, g, t } = son, a = C.currentTime; if (t === track && fur) punto = donde(); son = null; s.onended = null; const v = g.gain.value; g.gain.cancelScheduledValues(a); g.gain.setValueAtTime(v, a); g.gain.setTargetAtTime(0, a, d / 3); s.stop(a + d * 1.6); s.addEventListener('ended', () => g.disconnect()); }
+function donde() { const { s, t0, de } = son, x = de + Math.max(0, C.currentTime - t0); return s.loop && x > s.loopEnd ? s.loopStart + (x - s.loopEnd) % (s.loopEnd - s.loopStart) : x; }
+function toca(t, b, de, d) {
+  const k = CANCIONES[ARCH[t]] || {}, s = C.createBufferSource(), g = C.createGain(), a = C.currentTime + .02; g.gain.value = 0; s.buffer = b; if (k.b) { s.loop = true; s.loopStart = k.a; s.loopEnd = k.b; }
+  g.gain.setValueAtTime(d ? 0 : GRAB, a); if (d) g.gain.linearRampToValueAtTime(GRAB, a + d); s.connect(g); g.connect(mus); s.start(a, de); son = { t, s, g, t0: a, de };
+  if (!s.loop) s.onended = () => { if (son && son.s === s) { son = null; if (track === t) music('menu'); } };
+}
+// pone lo que toca segun el tema y la furia; se llama cada vez que algo cambia o termina de cargar
+function suena() {
+  if (!C) return; if (fur < 0 || !track) { calla(fur < 0 ? .3 : .6); return; }
+  const F = fur > 0 && cajas.get('furia'), t = F && F.b ? 'furia' : track; if (son && son.t === t) return;
+  const c = trae(t); if (!c.b) { if (son && son.t !== track) calla(.8); return; }
+  const vuelve = son && son.t === 'furia' || (t === track && punto > 0); calla(t === 'furia' ? .12 : .9); toca(t, c.b, t === track ? punto : 0, t === 'furia' ? 0 : vuelve ? .7 : t === 'menu' ? 1 : 0); if (t === track) punto = 0;
+}
+// cancion de una sola vez al terminar la pelea; al acabarse sigue la de los menus. Dice si la hay
+function remate(t) { const c = cajas.get(t); if (c && c.b) { music(t); return true; } setTimeout(() => { if (!track) music('menu'); }, 3500); return false; }
+export function precarga(...l) { return Promise.all(l.filter(t => ARCH[t]).map(t => trae(t).p)); }
+export function music(n) {
+  fur = 0; n = n && ARCH[n] ? n : null; if (track === n) { suena(); return; } track = n; step = 0; punto = 0; if (C) { nextT = C.currentTime + .08; espera = C.currentTime + 5; }
+  if (n) { const c = trae(n); if (c.mal) espera = 0; } suena();
+}
 export function intensity(v) { inten = v; }
-export function furia(v) { fur = v; } // -1 se corta la musica, 0 normal, 1 mas rapida y con mas golpe
+export function furia(v) { fur = v; suena(); } // -1 se corta la musica, 0 normal, 1 entra la cancion de la furia (sintetizada: mas rapida y con mas golpe)
 export const ready = () => !!C;
+export const sonando = () => (son ? son.t : null); // para las pruebas
