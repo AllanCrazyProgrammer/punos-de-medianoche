@@ -1,0 +1,16 @@
+"""Graba cada efecto y cada tema para medir volumen, saturación y timbre, también como se oirían en un celular."""
+import base64, time
+import numpy as np
+from playwright.sync_api import sync_playwright
+from juega import BANDERAS, direccion
+INI="""const AC=window.AudioContext;window._rec=[];window.AudioContext=class extends AC{constructor(o){super(o);const p=this.createScriptProcessor(4096,2,2);p.onaudioprocess=e=>{if(window._on){window._rec.push(new Float32Array(e.inputBuffer.getChannelData(0)),new Float32Array(e.inputBuffer.getChannelData(1)))}};p.connect(super.destination);this._t=p}get destination(){return this._t||super.destination}};"""
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=BANDERAS); g=b.new_page(); g.add_init_script(INI); g.goto(direccion()+'/licencias.txt'); g.evaluate("async()=>{window.A=await import('/js/audio.js');A.unlock();A.volume(.7,.9)}"); time.sleep(.5)
+    sr=g.evaluate("(()=>{return new AudioContext().sampleRate})()"); print('sr',sr)
+    def graba(js,s,n):
+        g.evaluate("window._rec=[];window._on=1"); g.evaluate(js); time.sleep(s); d=g.evaluate("""()=>{window._on=0;const r=window._rec,n=r.length/2,L=new Int16Array(n*4096*2);for(let i=0;i<n;i++)for(let k=0;k<4096;k++){L[(i*4096+k)*2]=Math.max(-32768,Math.min(32767,r[i*2][k]*20000));L[(i*4096+k)*2+1]=Math.max(-32768,Math.min(32767,r[i*2+1][k]*20000))}let s='';const u=new Uint8Array(L.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}""")
+        x=np.frombuffer(base64.b64decode(d),np.int16).reshape(-1,2).astype(np.float32)/20000; m=x.mean(1); pk=np.abs(x).max(); w=int(sr*.05); e=np.sqrt(np.convolve(m*m,np.ones(w)/w,'same')) if len(m)>w else m; F=np.abs(np.fft.rfft(m*np.hanning(len(m)))); f=np.fft.rfftfreq(len(m),1/sr); P=F*F; cen=(P*f).sum()/max(P.sum(),1e-9); lo=P[f<120].sum()/max(P.sum(),1e-9); hi=P[f>4000].sum()/max(P.sum(),1e-9); H=1/(1+(350/np.maximum(f,1))**8); G=np.fft.irfft(np.fft.rfft(m)*np.sqrt(H),len(m)); ge=np.sqrt(np.convolve(G*G,np.ones(w)/w,'same'))
+        print(f"{n:12s} pico {pk:.2f}  rms max {e.max():.3f}  medio {np.sqrt((m*m).mean()):.3f}  centro {cen:6.0f} Hz  graves {lo*100:3.0f}%  agudos {hi*100:3.0f}%  | en celular: pico {np.abs(G).max():.2f} rms max {ge.max():.3f} medio {np.sqrt((G*G).mean()):.3f}",flush=True)
+    for n,js in [('ui','A.S.ui()'),('whoosh','A.S.whoosh(1)'),('jab','A.S.punch(.45)'),('gancho','A.S.punch(1)'),('upper','A.S.punch(1.6)'),('cuerpo','A.S.punch(.6,1)'),('bloqueo','A.S.block()'),('parada','A.S.parry()'),('aviso','A.S.tell(0)'),('contra','A.S.counter()'),('perfecto','A.S.perfect()'),('campana','A.S.bell(1)'),('publico','A.S.crowd(2,1.5)'),('gruñido','A.S.growl("lobo",1,.8)'),('quejido','A.S.grunt("momia",1)'),('aullido','A.S.howl()'),('rayo','A.S.zap(.3)'),('trueno','A.S.thunder()'),('arena','A.S.sand(1.5)'),('latigo','A.S.whip()'),('murcielagos','A.S.bats(.8)'),('agua','A.S.water(1)'),('cuenta','A.S.count(3)'),('caida','A.S.fall()'),('especial','A.S.special()'),('gana','A.S.win()'),('pierde','A.S.lose()')]: graba(js,2.6 if n in('aullido','gana','pierde','trueno') else 1.4,n)
+    for t in ('menu','lobo','momia','galvano','farol','vesperia','umbra','tizon'): graba(f"A.music('{t}');A.intensity(.5)",9,'mus_'+t)
+    b.close()

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Puños de Medianoche</title>
+<meta name="claude:search" content="Videojuego de boxeo de monstruos en 3D para celular y computadora. Se pelea visto desde atrás del personaje: esquivar, agacharse, cubrirse, golpes y combos propios de cada monstruo, técnicas y poderes únicos. Empieza con un hombre lobo y se desbloquean una momia, un coloso remendado, un pez abisal, una condesa murciélago y una sombra enmascarada. Dos jugadores: cada quien en su propio aparato. Tiene retos por monstruo, aspectos y guantes que se ganan, una pelea distinta cada día y una noche sin fin. Juego de pelea, boxeo arcade, multijugador, uno contra uno, terror gótico, en español.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a080d">
+<link rel="stylesheet" href="css/juego.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Escena del combate"></canvas>
+<div id="capa">
+  <!-- marcador -->
+  <section id="hud" hidden>
+    <div class="lado j"><div class="nom"><b id="nJ"></b><i id="pJ"></i></div><div class="vida"><u id="vJd"></u><s id="vJ"></s></div><div class="agu"><s id="aJ"></s></div><div class="fur" id="fJ"><q></q><q></q><q></q></div></div>
+    <div class="reloj"><small id="hAs"></small><b id="hRe">3:00</b><button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button></div>
+    <div class="lado r"><div class="nom"><i id="pR"></i><b id="nR"></b></div><div class="vida"><u id="vRd"></u><s id="vR"></s></div><div class="agu" hidden><s id="aR"></s></div><div class="fur" id="fR" hidden><q></q><q></q><q></q></div><div class="mar" id="mR" hidden></div><div class="est" id="eR"></div><div id="efR"></div></div>
+  </section>
+  <div id="pista" aria-hidden="true"></div>
+  <div id="rompe" aria-hidden="true"></div>
+  <div id="aviso" role="status"></div>
+  <div id="consejo" role="status"></div>
+  <div id="logro" role="status"></div>
+  <div id="combo"></div>
+  <div id="rotulo"><small></small><b></b></div>
+  <div id="cuenta"></div>
+  <div id="levanta" hidden><b>¡Levántate!</b><span id="lvT">Toca rápido cualquier botón</span><div><s></s></div></div>
+  <div id="guia" hidden><b></b><span></span><button id="gSalir">Salir</button></div>
+  <!-- controles tactiles -->
+  <section id="mandos" hidden>
+    <div id="ruta" aria-hidden="true"></div>
+    <button data-a="guardia" class="def"><svg viewBox="0 0 48 48"><path d="M24 5l15 6v11c0 10-6.500 17-15 21C15.500 39 9 32 9 22V11z"/></svg><em>Guardia</em></button>
+    <button data-a="izq" class="def"><svg viewBox="0 0 48 48"><path d="M27 10L12 24l15 14v-9c6 0 10 1 13 6 0-10-5-16-13-16z"/></svg><em>Esquiva</em></button>
+    <button data-a="der" class="def"><svg viewBox="0 0 48 48"><path d="M21 10l15 14-15 14v-9c-6 0-10 1-13 6 0-10 5-16 13-16z"/></svg><em>Esquiva</em></button>
+    <button data-a="abajo" class="def"><svg viewBox="0 0 48 48"><path d="M10 12h28v5H10zM10 23h9v-3h10v3h9L24 40z"/></svg><em>Agáchate</em></button>
+    <button data-a="tecnica" class="esp"><svg viewBox="0 0 48 48"><path d="M25 4c2 8 12 12 12 24a13 13 0 01-26 0c0-6 4-9 5-14 3 2 4 5 4 8 4-4 6-10 5-18z"/></svg><em id="mT">Técnica</em></button>
+    <button data-a="poder" class="esp"><svg viewBox="0 0 48 48"><path d="M30 5A19.500 19.500 0 1043 32 16 16 0 0130 5zM35 9l2 5 5 1-4 3 1 5-4-3-5 3 2-5-4-4 5 0z"/></svg><em id="mP">Poder</em></button>
+    <button data-a="upper" class="pun"><svg viewBox="0 0 48 48"><path d="M24 5l12 14h-7c0 12-4 20-15 24 5-7 6-14 5-24h-7z"/></svg><em>Upper</em></button>
+    <button data-a="jab" class="pun"><svg viewBox="0 0 48 48"><path d="M6 20h22v-9l15 13-15 13v-9H6z"/></svg><em>Jab</em></button>
+    <button data-a="gancho" class="pun"><svg viewBox="0 0 48 48"><path d="M43 33C42 17 30 9 17 14l-2-8L5 20l16 6-2-7c9-3 16 2 17 14z"/></svg><em>Gancho</em></button>
+    <button data-a="cuerpo" class="pun"><svg viewBox="0 0 48 48"><path d="M6 8c2 14 9 20 21 20v-8l15 13-15 12v-8C13 37 5 26 6 8z"/></svg><em>Cuerpo</em></button>
+  </section>
+  <div id="gz" hidden aria-hidden="true"></div>
+  <div id="tacto" aria-hidden="true"></div>
+  <!-- pantallas -->
+  <main id="pant"></main>
+</div>
+<div id="carga"><h1>Puños de Medianoche</h1><p id="cTxt">Afilando garras</p><div class="barra"><s id="cBar"></s></div><small id="cNum"></small></div>
+<noscript>Este juego necesita JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

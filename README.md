@@ -1,0 +1,110 @@
+# Puños de Medianoche
+
+Boxeo de monstruos en 3D para celular y computadora. Se pelea visto desde atrás del personaje: esquivas, te agachas, te cubres y contragolpeas. Hay siete monstruos, cada uno con sus golpes, combos, técnica, poder, furia y arena.
+
+![Tizón, el jinete sin cabeza: su entrada, una pelea y su furia](taller/fotos/tizon.jpg)
+
+## Jugar en tu computadora
+
+No hay nada que compilar. Solo hace falta servir la carpeta, porque el navegador no abre módulos con doble clic:
+
+```bash
+python3 taller/servidor.py          # abre http://localhost:8000
+python3 taller/servidor.py --red    # también desde el celular, en la misma red Wi-Fi
+```
+
+Sirve cualquier otro servidor de archivos estáticos.
+
+| Acción | Teclado | Celular |
+|---|---|---|
+| Esquivar a los lados | ← → o A D | Botones, o deslizar con el pulgar izquierdo |
+| Agacharse | ↓ o S | Botón, o deslizar hacia abajo |
+| Guardia | ↑ o W | Botón, o dejar el pulgar izquierdo quieto |
+| Jab, gancho, cuerpo, upper | J K L I, o Z X C V | Botones, o tocar y deslizar con el pulgar derecho |
+| Técnica y poder | U y Espacio | Botones, o deslizar el pulgar izquierdo hacia arriba |
+| Pausa | Esc o P | Botón de arriba |
+
+También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
+
+## Qué cambia fuera de Claude
+
+El juego vive como artefacto en Claude y usa dos cosas de ahí:
+
+- **Dos jugadores, cada quien en su aparato.** Se encuentran por las salas de los artefactos, así que esta parte solo funciona en Claude. En otro lado el juego lo avisa y lo demás sigue igual. Para llevarla a un servidor propio hay que darle a `js/sala.js` un objeto con `presence`, `peers`, `onPeers` y `connected`. El código QR de esa pantalla lleva a la página en Claude.
+- **Avance compartido entre aparatos.** Fuera de Claude, el avance se guarda solo en el navegador.
+
+Al artefacto se sube todo menos `taller/` y los archivos de Git.
+
+## Qué hay en cada carpeta
+
+| Carpeta | Contenido |
+|---|---|
+| `js/` | El juego. `main.js` arranca y maneja las pantallas, `fight.js` lleva la pelea y `chars.js` tiene la ficha de cada monstruo. Cada archivo dice en su primera línea qué hace. |
+| `css/`, `fuentes/`, `lib/` | Estilos, letras y three.js 0.169 |
+| `assets/` | Mallas, texturas, arenas y retratos, ya listos |
+| `taller/modelos/` | Los programas que esculpen los monstruos, pintan sus texturas y dibujan las arenas |
+| `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
+| `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
+
+La música y los efectos no son archivos: se sintetizan en `js/audio.js`.
+
+## Pruebas
+
+```bash
+pip install -r taller/requisitos.txt    # para las pruebas bastan las tres primeras
+cd taller/pruebas
+python3 carrera.py lobo tizon,momia .6  # peleas completas con un piloto automático
+```
+
+Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al final cuántas fallas hubo.
+
+| Prueba | Qué revisa |
+|---|---|
+| `carrera.py`, `noche.py` | Peleas y noches completas con piloto automático |
+| `combos.py` | Los combos de los siete monstruos, botón por botón |
+| `escalera.py` | La cartelera desde cero hasta el final |
+| `pantallas.py` | Pelea del día, noche sin fin, pausas y premios |
+| `toques.py`, `entrenamiento.py` | Botones, gestos y el entrenamiento, con toques reales |
+| `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
+| `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
+| `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
+
+`caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.
+
+## Rehacer los modelos
+
+Solo hace falta si vas a cambiar un monstruo o una arena. Los cuerpos parten de la malla humana de MakeHuman, que se baja aparte:
+
+```bash
+git clone https://github.com/makehumancommunity/mpfb2 taller/externo/mpfb2
+git -C taller/externo/mpfb2 checkout 30c159e4632ce72a6c0c6ec9650987cf432608cc
+
+cd taller/modelos
+python3 tizon.py                # esculpe y pinta. Los otros: wolf (el lobo), momia, galvano, farol, vesperia, umbra, caballo
+python3 dano.py tizon           # texturas de golpes y heridas
+python3 mon2json.py tizon       # pasa la malla a lo que carga el juego
+python3 pesos.py                # actualiza la barra de carga
+```
+
+Para una arena:
+
+```bash
+python3 arenas.py _f lobo env,plate 1 64    # la dibuja con Blender: nombre, modo, escala y muestras
+python3 publica_arena.py lobo               # le pone niebla y la deja en assets/
+```
+
+Se usaron en Linux. La primera vez se compila `sculpt.c`, que necesita OpenMP; en Mac instala gcc con Homebrew y dile cuál usar, por ejemplo `CC=gcc-15 python3 tizon.py`.
+
+## Agregar un monstruo
+
+1. **Modelo y arena:** un programa nuevo en `taller/modelos/`, su arena en `arenas.py` y su niebla en `compone.py`.
+2. **Ficha:** datos, textos y su lugar en la cartelera, en `chars.js` y `arena.js`.
+3. **Cuerpo:** `golpes.js`, `guardias.js`, `gestos.js`, `cara.js` y `dano.js`.
+4. **Pelea:** su furia en `furia.js`; técnica, poder y ataque especial en `fight.js`; voz y tema en `audio.js`.
+5. **Premios:** aspectos y retos en `premios.js` y `metas.js`. El total de campanadas y los textos que dicen cuántos monstruos hay también cambian.
+6. **Dos jugadores:** `duelo.js` y `sala.js`.
+7. **Retratos:** `caras.py` y `gestos.py`.
+
+## Licencias
+
+Los personajes, arenas, animaciones, música y código se hicieron para este juego. Las piezas de terceros y sus licencias están en `licencias.txt`.

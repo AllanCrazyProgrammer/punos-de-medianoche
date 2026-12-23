@@ -1,0 +1,12 @@
+# Lo que se genera o se descarga
+__pycache__/
+taller/salida/
+taller/externo/
+taller/modelos/arenas/
+taller/modelos/libsculpt.so
+assets/*.mon
+
+# De la computadora
+.DS_Store
+.vscode/
+.idea/

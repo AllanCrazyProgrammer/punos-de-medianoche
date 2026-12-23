@@ -1,0 +1,14 @@
+# Pruebas
+playwright==1.63.0
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+
+# Modelos y texturas
+scipy==1.18.1
+scikit-image==0.26.0
+trimesh==5.2.6
+embreex==4.4.0.post1
+cairocffi==1.7.1
+
+# Arenas (Blender como módulo; usa Python 3.13)
+bpy==5.3.1

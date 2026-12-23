@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {Caballo} from '/js/caballo.js';import {LT} from '/js/lumbre.js';
+const q=new URLSearchParams(location.search),f=(k,d)=>q.has(k)?+q.get(k):d,W=innerWidth,H=innerHeight,TS=(q.get('ts')||'.5').split(',').map(Number),cols=f('cols',TS.length),rows=Math.ceil(TS.length/cols);
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);document.body.append(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=f('exp',1.2);R.autoClear=false;
+const S=new THREE.Scene();S.background=new THREE.Color('#12201f');{const es=new THREE.Scene();const bx=(c,i,x,y,z,w,h,dd)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);es.add(m)};bx('#1a2f2e',1,0,0,0,20,20,20);bx('#ffb060',10,3,4,-6,4,4,.2);bx('#7fd0c8',4,-6,3,4,.3,5,3);const p=new THREE.PMREMGenerator(R);S.environment=p.fromScene(es,.03).texture;S.environmentIntensity=1.3;}
+const a=new THREE.DirectionalLight('#ffb070',2.6);a.position.set(3,3,-4);S.add(a);const b=new THREE.DirectionalLight('#86cfc8',1.6);b.position.set(-2,3,4);S.add(b);
+const c=await Caballo.crea({base:'/assets/'});S.add(c.g);c.g.position.set(0,0,0);c.g.rotation.y=f('yaw',-1.12);const gr=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:'#2b2a22',roughness:.9}));gr.rotation.x=-Math.PI/2;S.add(gr);
+const w=(W/cols)|0,h=(H/rows)|0,C=new THREE.PerspectiveCamera(f('fov',30),w/h,.05,50);C.position.set(0,1.6,f('d',7.2));C.lookAt(0,1.35,0);R.setScissorTest(true);R.clear();
+if(q.get('m')==='alza')c.relincha();if(q.get('m')==='galope'){c.est='galope';c.et=0;}let t=0;
+TS.forEach((tt,i)=>{while(t<tt-1e-4){const d=Math.min(.016,tt-t);LT.value+=d;c.update(d);t+=d;}const x=(i%cols)*w,y=H-((i/cols|0)+1)*h;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(S,C);});window.ready=true;
+</script>

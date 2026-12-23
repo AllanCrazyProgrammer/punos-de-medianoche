@@ -1,0 +1,6 @@
+Puños de Medianoche: personajes, arenas, animaciones, música, sonido y código hechos para este juego.
+
+Piezas de terceros
+- three.js 0.169 (lib/three.module.min.js): licencia MIT, (c) three.js authors.
+- Malla humana base usada como punto de partida para esculpir los cuerpos: MakeHuman hm08, CC0 1.0 (dominio público).
+- Letras Grenze Gotisch (Omnibus-Type) y Sofia Sans Extra Condensed (Lettersoup): SIL Open Font License 1.1.

@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {buildChar} from '/js/look.js';import {Actor} from '/js/actor.js';import {K} from '/js/rig.js';
+const q=new URLSearchParams(location.search),f=(k,d)=>q.has(k)?+q.get(k):d,W=innerWidth,H=innerHeight;
+const PS=JSON.parse(q.get('ps')||'[{}]'),YA=(q.get('yaw')||'0').split(',').map(Number),cols=f('cols',YA.length*(PS.length>1&&YA.length>1?1:PS.length)),rows=Math.ceil(PS.length*YA.length/cols);
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);document.body.append(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=f('exp',1.15);R.autoClear=false;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();S.background=new THREE.Color(q.get('bg')?'#'+q.get('bg'):'#0d1016');
+{const es=new THREE.Scene();const bx=(c,i,x,y,z,w,h,dd)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);es.add(m)};bx('#1a2233',1,0,0,0,20,20,20);bx('#ffe6c4',14,0,6,2,3,.2,3);bx('#5f8dff',8,-7,2,-4,.3,5,3);bx('#ff8a4a',5,7,1,-3,.3,3,3);bx('#2a2018',1,0,-4,0,20,.2,20);const p=new THREE.PMREMGenerator(R);S.environment=p.fromScene(es,.03).texture;S.environmentIntensity=f('env',.8);}
+const sp=new THREE.SpotLight('#ffe9cf',f('key',95),20,.7,.6,2);sp.position.set(1.2,5.2,3.4);sp.target.position.set(0,1.1,0);sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.bias=-.0004;sp.shadow.normalBias=.02;S.add(sp,sp.target);
+const r1=new THREE.DirectionalLight('#6f9bff',3.2);r1.position.set(-3,2.6,-3.2);S.add(r1);const r2=new THREE.DirectionalLight('#ff9b5e',1.6);r2.position.set(3.2,1.5,-2.6);S.add(r2);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:'#2b2a2c',roughness:.8}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+const A=await buildChar(q.get('m')||'tizon',{base:'/assets/',layers:f('layers',0),texMax:f('tex',0)}),act=new Actor(A,{height:f('h',2.12),stance:JSON.parse(q.get('st')||'{}'),facing:1});S.add(A.root);act.breath=0;
+const w=(W/cols)|0,h=(H/rows)|0,C=new THREE.PerspectiveCamera(f('fov',34),w/h,.05,50);R.setScissorTest(true);R.clear();let i=0;window.act=act;window.THREE=THREE;
+for(const p of PS){act.move=null;act.cur.set(act.stance);for(const k in p)act.cur[K[k]]=p[k];act.stance.set(act.cur);act.vel.fill(0);act.update(.0001);
+ for(const y0 of YA){const x=(i%cols)*w,y=H-((i/cols|0)+1)*h;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);const ya=y0*Math.PI/180,dd=f('d',4.4);C.position.set(f('tx',0)+dd*Math.sin(ya),f('cy',1.5),f('tz',0)+dd*Math.cos(ya));C.lookAt(f('tx',0),f('ty',1.1),f('tz',0));R.render(S,C);i++;}}
+window.ready=true;
+</script>

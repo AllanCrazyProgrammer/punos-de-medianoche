@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {buildChar,U} from '/js/look.js';
+const q=new URLSearchParams(location.search),f=(k,d)=>q.has(k)?+q.get(k):d;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(innerWidth,innerHeight);document.body.append(R.domElement);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=f('exp',1.0);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();S.background=new THREE.Color(q.get('bg')?'#'+q.get('bg'):'#0d1016');
+const C=new THREE.PerspectiveCamera(f('fov',30),innerWidth/innerHeight,.05,100);
+const ty=f('ty',1),tx=f('tx',0),tz=f('tz',0),d=f('d',5),ya=f('yaw',0)*Math.PI/180,pi=f('pitch',5)*Math.PI/180;
+C.position.set(tx+d*Math.sin(ya)*Math.cos(pi),ty+d*Math.sin(pi),tz+d*Math.cos(ya)*Math.cos(pi));C.lookAt(tx,ty,tz);
+// entorno de estudio nocturno
+{const es=new THREE.Scene();const bx=(c,i,x,y,z,w,h,dd)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);es.add(m)};
+bx('#1a2233',1,0,0,0,20,20,20);bx('#ffe6c4',14,0,6,2,3,.2,3);bx('#5f8dff',8,-7,2,-4,.3,5,3);bx('#ff8a4a',5,7,1,-3,.3,3,3);bx('#2a2018',1,0,-4,0,20,.2,20);
+const p=new THREE.PMREMGenerator(R);S.environment=p.fromScene(es,.03).texture;S.environmentIntensity=f('env',.55);}
+const sp=new THREE.SpotLight('#ffe9cf',f('key',60),20,.6,.6,2);sp.position.set(1.2,5.2,3.2);sp.target.position.set(0,1.1,0);sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.bias=-.0004;sp.shadow.normalBias=.02;sp.shadow.camera.near=1;sp.shadow.camera.far=12;S.add(sp,sp.target);
+const r1=new THREE.DirectionalLight('#6f9bff',f('rim',3.2));r1.position.set(-3,2.6,-3.2);S.add(r1);const r2=new THREE.DirectionalLight('#ff9b5e',f('rim2',1.6));r2.position.set(3.2,1.5,-2.6);S.add(r2);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:'#2b2a2c',roughness:.8}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+const ch=await buildChar(q.get('m')||'lobo',{base:'/assets/',layers:f('layers',18),cell:f('cell',.0050)});S.add(ch.root);
+let tri=0;for(const k in ch.meshes)tri+=ch.meshes[k].geometry.index.count/3*(ch.meshes[k].geometry.instanceCount||1);console.log('tris',tri|0);
+if(q.get('hide'))for(const k of q.get('hide').split(','))if(ch.meshes[k])ch.meshes[k].visible=false;
+if(q.has('jaw'))ch.bones.jaw.rotation.x=f('jaw',0)*Math.PI/180;
+window.ch=ch;window.THREE=THREE;window.draw=()=>R.render(S,C);draw();draw();window.ready=true;
+</script>

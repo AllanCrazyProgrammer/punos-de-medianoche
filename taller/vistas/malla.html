@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#222;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {fetchBin,decodeMon,parseMon} from '/js/mon.js';
+const q=new URLSearchParams(location.search),f=(k,d)=>q.has(k)?+q.get(k):d;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(innerWidth,innerHeight);document.body.append(R.domElement);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=f('exp',1.1);
+const S=new THREE.Scene();S.background=new THREE.Color(q.get('bg')?'#'+q.get('bg'):'#33363c');
+const C=new THREE.PerspectiveCamera(f('fov',30),innerWidth/innerHeight,.05,100);
+const ty=f('ty',1),tx=f('tx',0),tz=f('tz',0),d=f('d',5),ya=f('yaw',0)*Math.PI/180,pi=f('pitch',5)*Math.PI/180;
+C.position.set(tx+d*Math.sin(ya)*Math.cos(pi),ty+d*Math.sin(pi),tz+d*Math.cos(ya)*Math.cos(pi));C.lookAt(tx,ty,tz);
+S.add(new THREE.HemisphereLight('#8fa0c0','#30281f',f('amb',.9)));
+const L=(c,i,x,y,z)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);S.add(l)};
+L('#fff1dd',2.6,2,3,3);L('#7fa8ff',2.2,-3,2.2,-2.5);L('#ffb27a',.8,3,1,-2);
+const m=parseMon(decodeMon(await fetchBin('/assets/'+(q.get('m')||'lobo')+'.json')));
+const cols={};let tri=0;
+for(const p of m.parts){if(q.get('only')&&!q.get('only').split(',').includes(p.name))continue;
+ const mt=new THREE.MeshStandardMaterial({color:p.color||'#b9a08c',roughness:p.rough??.6,metalness:p.metal??0,side:q.has('ds')?2:0,vertexColors:false,wireframe:q.has('wire')});
+ const me=new THREE.Mesh(p.geo,mt);S.add(me);tri+=p.geo.index.count/3;}
+document.title='tri '+tri;console.log('tris',tri);
+R.render(S,C);window.ready=true;
+</script>
