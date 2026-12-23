@@ -25,6 +25,14 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 
 También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
+## Jugar en Android
+
+El APK está en [la última versión publicada](https://github.com/AllanCrazyProgrammer/punos-de-medianoche/releases/latest). Se instala una vez: al abrirse busca cambios y baja solo los archivos distintos. Sin internet abre la última versión que tenga. Necesita Android 7 o más nuevo.
+
+Cada cambio en `main` se pone solo al alcance de los teléfonos (`.github/workflows/publica.yml`, que corre `android/publica.py`). Los archivos quedan en el release «contenido», con su huella SHA-256 por nombre; no hay que tocarlo ni borrarlo.
+
+El APK del release «android» también se arma de nuevo con cada cambio, para quien lo baja por primera vez. Se firma con el secreto `FIRMA` del repositorio, que siempre debe ser la misma llave: con otra, Android no deja instalar encima. Si cambia algo de `android/` (la pantalla de carga, los permisos o el ícono), sube el número en `android/arma.py`; eso sí se tiene que descargar e instalar otra vez.
+
 ## Qué cambia fuera de Claude
 
 La versión en línea es un artefacto de Claude y usa dos cosas de ahí:
@@ -32,7 +40,7 @@ La versión en línea es un artefacto de Claude y usa dos cosas de ahí:
 - **Dos jugadores, cada quien en su aparato.** Se encuentran por las salas de los artefactos, así que esta parte solo funciona en Claude. En otro lado el juego lo avisa y lo demás sigue igual. Para llevarla a un servidor propio hay que darle a `js/sala.js` un objeto con `presence`, `peers`, `onPeers` y `connected`. El código QR de esa pantalla lleva a la página en Claude.
 - **Avance compartido entre aparatos.** Fuera de Claude, el avance se guarda solo en el navegador.
 
-Al artefacto se sube todo menos `taller/` y los archivos de Git.
+Al artefacto se sube todo menos `taller/`, `android/` y los archivos de Git.
 
 ## Qué hay en cada carpeta
 
@@ -41,6 +49,7 @@ Al artefacto se sube todo menos `taller/` y los archivos de Git.
 | `js/` | El juego. `main.js` arranca y maneja las pantallas, `fight.js` lleva la pelea y `chars.js` tiene la ficha de cada monstruo. Cada archivo dice en su primera línea qué hace. |
 | `css/`, `fuentes/`, `lib/` | Estilos, letras y three.js 0.169 |
 | `assets/` | Mallas, texturas, arenas y retratos, ya listos |
+| `android/` | La aplicación de Android, el programa que la arma y sus pruebas |
 | `taller/modelos/` | Los programas que esculpen los monstruos, pintan sus texturas y dibujan las arenas |
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
