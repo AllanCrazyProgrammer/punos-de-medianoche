@@ -31,6 +31,8 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 
 También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
+**Si va lento.** Con los gráficos en Auto, el juego mide cada cuadro y baja la calidad hasta que alcanza, también en los menús, y lo recuerda para la próxima vez. Para revisar un aparato abre la página con `?fps` al final de la dirección: abajo salen los cuadros por segundo, la calidad en uso y el chip de video.
+
 ## Jugar en Android
 
 El APK está en [la última versión publicada](https://github.com/AllanCrazyProgrammer/punos-de-medianoche/releases/latest). Se instala una vez: al abrirse busca cambios y baja solo los archivos distintos. Sin internet abre la última versión que tenga. Necesita Android 7 o más nuevo.
@@ -98,6 +100,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
 | `efectos.py` | Que cada voz y cada golpe grabado cargue, suene y no se encime con el vecino |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
+| `lento.py` | Que la calidad automática baje en celulares lentos y no toque a los que van bien |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
 
 `caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.
