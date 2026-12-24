@@ -7,8 +7,9 @@ const MUS = .95;
 function curva(f) { const w = C.createWaveShaper(), q = new Float32Array(2049); for (let i = 0; i < 2049; i++) q[i] = f(i / 1024 - 1); w.curve = q; w.oversample = '2x'; return w; }
 function grave(out, k, nivel, tope) { const e = C.createGain(), w = curva(x => Math.tanh((x + .12) * k) - Math.tanh(.12 * k)), h = C.createBiquadFilter(), l = C.createBiquadFilter(), g = C.createGain(); h.type = 'highpass'; h.frequency.value = 190; l.type = 'lowpass'; l.frequency.value = tope; g.gain.value = nivel; e.connect(out); e.connect(w); w.connect(h); h.connect(l); l.connect(g); g.connect(out); return e; }
 export function unlock() {
-  if (C) { if (C.state === 'suspended') C.resume().catch(() => {}); return; }
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { C = new AC({ latencyHint: 'interactive' }); } catch (e) { return; }
+  if (C) { if (C.state !== 'running') C.resume().catch(() => {}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* no importa */ } // en iPhone suena aunque esté en silencio, como cualquier juego
+  try { C = new AC({ latencyHint: 'interactive' }); } catch (e) { return; }
   const comp = C.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .16; master = C.createGain(); master.gain.value = .9; master.connect(comp); const pre = C.createGain(), lim = curva(x => { const y = Math.abs(x * 2); return Math.sign(x) * (y < .64 ? y : .64 + .28 * Math.tanh((y - .64) / .28)); }); pre.gain.value = .5; comp.connect(pre); pre.connect(lim); lim.connect(C.destination);
   mus = C.createGain(); mus.gain.value = on.m * MUS; mus.connect(master); sfx = C.createGain(); sfx.gain.value = on.s; sfx.connect(master); gm = grave(mus, 3.2, .34, 1500); gs = grave(sfx, 2.6, .42, 2600);
   noiseB = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

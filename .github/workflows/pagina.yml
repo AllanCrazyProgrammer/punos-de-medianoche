@@ -1,0 +1,21 @@
+# Con cada cambio en main, publica el juego en https://allancrazyprogrammer.github.io/punos-de-medianoche/
+# Necesita que en Settings > Pages la fuente (Source) sea «GitHub Actions».
+name: Publicar la página web
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pagina, cancel-in-progress: false }
+jobs:
+  pagina:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: { name: github-pages, url: '${{ steps.sale.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - run: python3 taller/web/arma.py _pagina
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _pagina }
+      - id: sale
+        uses: actions/deploy-pages@v4
