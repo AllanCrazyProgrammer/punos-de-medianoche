@@ -66,7 +66,7 @@ function entrada() {
 const falta = (ids, ar) => ids.reduce((s, i) => s + (game.chars.has(i) ? 0 : PESOS[i] || 0), 0) + (ar && !game.arOk?.has(ar) ? PESOS['arena_' + ar] || 0 : 0);
 async function trae(id) { // personaje con cache de tres
   let c = game.chars.get(id); if (c) { game.chars.delete(id); game.chars.set(id, c); return c; }
-  const tm = CAL[nivelCal].tex || ((navigator.deviceMemory || 8) <= 4 ? 1024 : 0); [c] = await Promise.all([buildChar(id, { texMax: tm, layers: CAL[nivelCal].capas, a2c: CAL[nivelCal].msaa > 0 }), id === 'tizon' ? cuadra.trae({ texMax: tm }) : null]); game.chars.set(id, c);
+  const tm = CAL[nivelCal].tex || ((navigator.deviceMemory || (movil ? 4 : 8)) <= 4 ? 1024 : 0); [c] = await Promise.all([buildChar(id, { texMax: tm, layers: CAL[nivelCal].capas, a2c: CAL[nivelCal].msaa > 0 }), id === 'tizon' ? cuadra.trae({ texMax: tm }) : null]); game.chars.set(id, c);
   while (game.chars.size > (movil ? 2 : 4)) { const v = [...game.chars.keys()].find(k => k !== id && !(game.f && (k === game.f.idJ || k === game.f.idR)) && !(solo && solo.ch.name === k)); if (!v) break; const o = game.chars.get(v); game.chars.delete(v); o.root.parent && o.root.parent.remove(o.root); for (const k in o.meshes) { o.meshes[k].geometry.dispose(); o.meshes[k].material.dispose(); } o.skel.dispose(); dropTex(['/' + v + '_', '/ojo_' + v]); if (v === 'tizon' && arena.id !== 'tizon') cuadra.suelta(); }
   return c;
 }

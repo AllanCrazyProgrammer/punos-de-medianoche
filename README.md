@@ -4,6 +4,12 @@ Boxeo de monstruos en 3D para celular y computadora. Se pelea visto desde atrás
 
 ![Tizón, el jinete sin cabeza: su entrada, una pelea y su furia](taller/fotos/tizon.jpg)
 
+## Jugar en la web
+
+https://allancrazyprogrammer.github.io/punos-de-medianoche/ funciona en iPhone, Android y computadora, sin instalar nada. En el iPhone, para verlo a pantalla completa: Compartir y luego «Agregar a inicio».
+
+Se publica sola con cada cambio en `main` (`.github/workflows/pagina.yml`, que corre `taller/web/arma.py`). Necesita que en Settings > Pages la fuente sea «GitHub Actions». El avance se guarda en cada navegador.
+
 ## Jugar en tu computadora
 
 No hay nada que compilar. Solo hace falta servir la carpeta, porque el navegador no abre módulos con doble clic:
@@ -44,14 +50,14 @@ Al artefacto se sube todo menos `taller/`, `android/`, `servidor/` y los archivo
 
 ## Dos jugadores por internet
 
-En la aplicación, la sala es un programa pequeño en Cloudflare (`servidor/sala.js`): muestra quién busca pelea y pasa los golpes de un aparato al otro. No guarda nada y cabe en el plan gratis. Los nombres se sortean, así nadie puede escribir groserías. `js/red.js` es la parte del juego que le habla.
+En la aplicación y en la página web, la sala es un programa pequeño en Cloudflare (`servidor/sala.js`): muestra quién busca pelea y pasa los golpes de un aparato al otro. No guarda nada y cabe en el plan gratis. Los nombres se sortean, así nadie puede escribir groserías. `js/red.js` es la parte del juego que le habla.
 
 Está publicado en `punos-de-medianoche.midnight-fists.workers.dev`. Si cambias algo de `servidor/`, publícalo a mano, porque unirlo a `main` no lo actualiza: `cd servidor && npx wrangler deploy`. Para ponerlo en otra cuenta:
 
 1. Corre eso mismo con tu sesión de Cloudflare.
 2. Pon la dirección que te dé en `SERVIDOR`, al principio de `js/red.js`, con `wss://` adelante y `/sala` al final. Mientras esté vacía, el juego avisa que ahí no se puede.
 
-Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los de la aplicación.
+Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los demás.
 
 ## Qué hay en cada carpeta
 
@@ -64,6 +70,7 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los de 
 | `servidor/` | La sala de Dos jugadores por internet |
 | `taller/modelos/` | Los programas que esculpen los monstruos, pintan sus texturas y dibujan las arenas |
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
+| `taller/web/` | El programa que arma la página web, su ícono y la imagen que sale al compartir el enlace |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
 
 Las voces de los monstruos, el público, el caballo, los golpes, las caídas y la campana están juntos en `assets/efectos.mp3`; `js/efectos.js` dice dónde empieza cada uno y el juego escoge una variante al azar. Los demás efectos (rayos, agua, fuego, menús) se sintetizan en `js/audio.js`, igual que los grabados si el archivo no carga. La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
