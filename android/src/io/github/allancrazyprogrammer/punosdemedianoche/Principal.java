@@ -100,7 +100,7 @@ public class Principal extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return CASA.equals(r.getUrl().getHost()) ? sirve(r.getUrl()) : null; }
       @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { if (u.startsWith("https://" + CASA + "/")) return false; try { if (u.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { Log.w(T, e); } return true; }
-      @Override public void onPageFinished(WebView v, String u) { if (tapa.getParent() != null) h.postDelayed(new Runnable() { public void run() { raiz.removeView(tapa); } }, 120); }
+      @Override public void onPageFinished(WebView v, String u) { if (tapa.getParent() != null) h.postDelayed(new Runnable() { public void run() { raiz.removeView(tapa); enfoca(); } }, 120); else enfoca(); }
       /* sustituye al de Android 8 en adelante */ public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { Log.w(T, "el WebView se cerro"); raiz.removeView(v); v.destroy(); web = null; abierto = false; if (++caidas > 4) finish(); else abre(); return true; } // se acabó la memoria: vuelve a empezar en vez de cerrarse
     });
     raiz.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
@@ -116,7 +116,8 @@ public class Principal extends Activity {
 
   // ---- teléfono
   void entera() { getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }
-  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) entera(); }
+  void enfoca() { if (web != null && tapa.getParent() == null) web.requestFocus(); } // sin esto, un control no llega al juego hasta tocar la pantalla
+  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { entera(); enfoca(); } }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
   @Override protected void onResume() { super.onResume(); entera(); if (web != null) web.onResume(); if (abierto && juego != null && SystemClock.elapsedRealtime() - ultima > OTRA_VEZ) actualiza(); }
   @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); if (web != null) { raiz.removeView(web); web.destroy(); web = null; } super.onDestroy(); }

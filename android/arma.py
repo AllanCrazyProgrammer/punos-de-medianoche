@@ -7,7 +7,7 @@ FIRMA es la llave privada (PKCS8 en base64) que va con certificado.pem; en GitHu
 """
 import base64, glob, os, shutil, subprocess, sys, tempfile, zipfile
 from lista import RAIZ, lista
-CODIGO, NOMBRE = 1, '1.0'  # subirlos cuando cambie la aplicación; para cambios del juego no hace falta
+CODIGO, NOMBRE = 2, '1.1'  # subirlos cuando cambie la aplicación; para cambios del juego no hace falta
 AQUI, JAR = RAIZ + 'android/', os.environ.get('ANDROID_JAR', '/usr/lib/android-sdk/platforms/android-23/android.jar')
 hace = lambda *a: subprocess.run([str(x) for x in a], check=True)
 

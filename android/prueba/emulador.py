@@ -4,6 +4,13 @@ Sin tarjeta gráfica cada cuadro tarda, así que el juego se avanza a mano (jueg
 import base64, io, json, subprocess, sys, time, urllib.request
 import websocket
 from PIL import Image
+class Control:
+    """un control de Xbox de mentira, conectado al sistema con el programa uinput de Android"""
+    def __init__(s):
+        s.p = subprocess.Popen(['adb', 'shell', 'uinput', '-'], stdin=subprocess.PIPE); eje = lambda c, a, b: {'code': c, 'info': {'value': 0, 'minimum': a, 'maximum': b, 'fuzz': 0, 'flat': 0, 'resolution': 0}}
+        s.di(command='register', name='Xbox Wireless Controller', vid=0x045e, pid=0x02ea, bus='usb', configuration=[{'type': 100, 'data': [1, 3]}, {'type': 101, 'data': [304, 305, 307, 308, 310, 311, 314, 315, 316, 317, 318]}, {'type': 103, 'data': [0, 1, 2, 3, 4, 5, 16, 17]}], abs_info=[eje(c, -32768, 32767) for c in (0, 1, 3, 4)] + [eje(c, 0, 1023) for c in (2, 5)] + [eje(c, -1, 1) for c in (16, 17)])
+    def di(s, **k): s.p.stdin.write((json.dumps({'id': 1, **k}) + '\n').encode()); s.p.stdin.flush()
+    def manda(s, tipo, cod, v): s.di(command='inject', events=[tipo, cod, v, 0, 0, 0]); time.sleep(.6)
 P = 'io.github.allancrazyprogrammer.punosdemedianoche'; mal = 0
 adb = lambda *a: subprocess.run(['adb', *a], capture_output=True).stdout
 def va(q, x, n=''):
@@ -40,4 +47,10 @@ g.js("juego.api.prepara('momia',{})"); va('carga una pelea', g.hasta('juego.f!==
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); va('atrás pone la pausa', g.hasta('juego.pausa===true', 20)); foto('pausa')
 g.js('location.reload()'); time.sleep(3); g.hasta('!!(window.juego&&juego.listo&&(juego.manual=true))'); arriba = lambda: P in adb('shell', 'dumpsys activity activities | grep -E "ResumedActivity"').decode()
 va('la aplicación está al frente', arriba()); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(4); va('atrás en la portada sale', not arriba())
-adb('shell', 'am', 'start', '-W', '-n', P + '/.Principal'); time.sleep(4); va('al volver sigue donde estaba', arriba() and g.js('juego.listo') is True); print('fallas', mal); sys.exit(bool(mal))
+adb('shell', 'am', 'start', '-W', '-n', P + '/.Principal'); time.sleep(4); va('al volver sigue donde estaba', arriba() and g.js('juego.listo') is True)
+# nadie ha tocado la pantalla: el control tiene que llegar igual
+c = Control(); time.sleep(5); VE = "JSON.stringify([...navigator.getGamepads()].filter(x=>x).map(x=>[x.id,x.mapping,x.buttons.map((b,i)=>b.pressed?i:-1).filter(i=>i>=0)]))"
+g.js("juego.api.prepara('momia',{})"); va('carga otra pelea', g.hasta('juego.f!==null')); g.js("(()=>{const P=juego.api.pipe;P.render=()=>{};for(let i=0;i<360;i++)juego.avanza(1/60);const f=juego.f,o=f.input.bind(f);window._L=[];f.input=(a,d=true)=>{_L.push(a+(d?'+':'-'));o(a,d)}})()")
+for n, tipo, cod, v, a in (('A', 1, 304, 1, 'cuerpo'), ('B', 1, 305, 1, 'gancho'), ('X', 1, 307, 1, 'jab'), ('Y', 1, 308, 1, 'upper'), ('LB', 1, 310, 1, 'guardia'), ('cruz a la izquierda', 3, 16, -1, 'izq'), ('palanca a la derecha', 3, 0, 32000, 'der')):
+    g.js('window._L=[]'); c.manda(tipo, cod, v); q = g.js(VE); g.js('juego.avanza(1/60)'); c.manda(tipo, cod, 0); g.js('juego.avanza(1/60)'); r = g.js("_L.join(' ')"); va(f'control: {n} es {a}', r == f'{a}+ {a}-', [r, q])
+va('B no saca de la aplicación', arriba()); c.manda(1, 315, 1); g.js('juego.avanza(1/60)'); c.manda(1, 315, 0); va('Menú pone la pausa', g.js('juego.pausa') is True); print('fallas', mal); sys.exit(bool(mal))
