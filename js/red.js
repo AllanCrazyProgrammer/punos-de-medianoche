@@ -1,6 +1,6 @@
 // Dos jugadores fuera de Claude: la misma sala, pero en un servidor propio (servidor/sala.js)
-// La dirección del servidor, por ejemplo 'wss://punos-de-medianoche.CUENTA.workers.dev/sala'. Vacía: el modo avisa que aquí no se puede.
-export const SERVIDOR = '';
+// La dirección del servidor, con wss:// adelante y /sala al final. Vacía: el modo avisa que aquí no se puede.
+export const SERVIDOR = 'wss://punos-de-medianoche.midnight-fists.workers.dev/sala';
 const llave = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), ficha = x => x && typeof x === 'object' ? x : null;
 
 // se usa igual que la sala de Claude: presence, peers, onPeers y connected

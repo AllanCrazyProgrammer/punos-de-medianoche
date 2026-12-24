@@ -46,7 +46,9 @@ Al artefacto se sube todo menos `taller/`, `android/`, `servidor/` y los archivo
 
 En la aplicación, la sala es un programa pequeño en Cloudflare (`servidor/sala.js`): muestra quién busca pelea y pasa los golpes de un aparato al otro. No guarda nada y cabe en el plan gratis. Los nombres se sortean, así nadie puede escribir groserías. `js/red.js` es la parte del juego que le habla.
 
-1. En Cloudflare, importa este repositorio como Worker, con `servidor` como carpeta raíz.
+Está publicado en `punos-de-medianoche.midnight-fists.workers.dev`. Si cambias algo de `servidor/`, publícalo a mano, porque unirlo a `main` no lo actualiza: `cd servidor && npx wrangler deploy`. Para ponerlo en otra cuenta:
+
+1. Corre eso mismo con tu sesión de Cloudflare.
 2. Pon la dirección que te dé en `SERVIDOR`, al principio de `js/red.js`, con `wss://` adelante y `/sala` al final. Mientras esté vacía, el juego avisa que ahí no se puede.
 
 Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los de la aplicación.
