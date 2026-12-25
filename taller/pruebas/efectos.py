@@ -7,12 +7,14 @@ def va(q, x, n=''):
     global mal; mal += not x; print('bien' if x else 'MAL ', q, n, flush=True)
 # anota cada pedazo de grabación que se toca y si se usó un oscilador
 ESPIA = """window._t=[];window._o=0;const P=AudioBufferSourceNode.prototype,s=P.start;P.start=function(a,b,c){if(this.buffer&&this.buffer.duration>60)window._t.push([b||0,c||0,this.loop]);return s.apply(this,arguments)};const O=OscillatorNode.prototype,q=O.start;O.start=function(){window._o++;return q.apply(this,arguments)}"""
-JUEGA = [('S.punch(.4)', 'golpe.roce'), ('S.punch(.9)', 'golpe.jab'), ('S.punch(1.15)', 'golpe.gancho'), ('S.punch(1.6)', 'golpe.upper'), ('S.punch(.9,1)', 'golpe.cuerpo'), ('S.block()', 'golpe.bloqueo'), ('S.fall()', 'caida'), ('S.bell(1)', 'campana'), ('S.howl()', 'lobo.aulla'), ('S.risaC(5,.8)', 'tizon.rie'), ('S.relincho(1)', 'caballo.relincha')]
+JUEGA = [('S.punch(.4)', 'golpe.roce'), ('S.punch(.9)', 'golpe.jab'), ('S.punch(1.15)', 'golpe.gancho'), ('S.punch(1.6)', 'golpe.upper'), ('S.punch(.9,1)', 'golpe.cuerpo'), ("S.punch(.45,0,'jab')", 'golpe.jab'), ("S.punch(.95,0,'gancho')", 'golpe.gancho'), ('S.block()', 'golpe.bloqueo'), ('S.fall()', 'caida'), ('S.bell(1)', 'campana'), ('S.howl()', 'lobo.aulla'), ('S.risaC(5,.8)', 'tizon.rie'), ('S.relincho(1)', 'caballo.relincha')]
 for m in TODOS: JUEGA += [(f"S.growl('{m}',1.6,1.4)", m + '.ruge'), (f"S.growl('{m}',.9,.6)", m + '.grune'), (f"S.grunt('{m}',.9)", m + '.queja'), (f"S.grito('{m}')", m + '.ruge')]
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=BANDERAS)
     def abre(corta=False):
         g = b.new_page(); g.add_init_script(ESPIA); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+        # Aislar el banco original y su respaldo. audio_combate.py prueba los dos juntos.
+        g.route('**/assets/combate.mp3', lambda r: r.abort())
         if corta: g.route('**/assets/efectos.mp3', lambda r: r.abort())
         g.goto(direccion() + '/licencias.txt'); ok = g.evaluate("async()=>{window.A=await import('/js/audio.js');window.S=A.S;window.E=(await import('/js/efectos.js')).EFECTOS;A.unlock();return A.efectos()}"); return g, ok, err
     g, ok, err = abre(); E = g.evaluate('E'); va('carga el archivo', ok); va('el público queda sonando en vuelta', any(t[2] for t in g.evaluate('_t')))

@@ -1,5 +1,6 @@
 // Biblioteca de movimientos. Tiempos en segundos; coordenadas de manos en metros para un cuerpo de 2.05 m
 import { mirrorMove } from './actor.js';
+import { defensas } from './defensas.js';
 const L = {};
 export const def = (n, m) => { L[n] = m; };
 export const both = (n, m) => { L[n + 'I'] = { ...m, side: -1 }; L[n + 'D'] = mirrorMove(m); L[n + 'D'].side = 1; };   // I = izquierda, D = derecha
@@ -25,6 +26,7 @@ both('upper', { hand: 'l', hit: .31, aim: [.20, .36], trail: 1, keys: [
   [.40, { lx: .02, ly: 2.12, lz: .66, le: 10, lr: -90, syaw: -42, pyaw: -30, py: .06, spit: -14, pz: .27, lfz: .40, rfp: 38, hpit: -16, jaw: 24 }, 'out'], [.64, {}, 'io']] });
 
 // ---------- defensa
+defensas(def, both);
 both('esquiva', { keys: [
   [.085, { px: .34, py: -.24, srol: 20, prol: 10, spit: 18, syaw: 12, hrol: 10, hyaw: -6, lfx: .46, rfx: .02, lx: .30, rx: .06, ly: 1.36, ry: 1.36 }, 'snap'],
   [.30, { px: .40, py: -.25, srol: 22, prol: 11, spit: 18, syaw: 14, hrol: 11, hyaw: -7, lfx: .50, rfx: .06, lx: .32, rx: .08, ly: 1.36, ry: 1.36 }, 'out'], [.44, {}, 'io']] });
@@ -39,11 +41,110 @@ both('rechazo', { keys: [[.10, { lx: .58, ly: 1.74, lz: -.02, le: 62, lr: 0, rx:
 def('reboteC', { keys: [[.10, { lx: .36, ly: 1.42, lz: .30, rx: -.36, ry: 1.42, rz: .30, le: 42, re: 42, syaw: 0, spit: -4, pz: -.09, hpit: -8, jaw: 14 }, 'out'], [.19, { lx: .32, ly: 1.42, lz: .36, rx: -.32, ry: 1.40, rz: .34, le: 38, re: 38, spit: 3, pz: -.06, hpit: -3, jaw: 8 }, 'io'], [.36, {}, 'io']] });
 
 // ---------- reacciones
-both('dolor', { keys: [ // golpe que llega por la izquierda propia: la cabeza se va a la derecha
-  [.06, { hyaw: -46, hrol: -26, hpit: -6, syaw: -20, srol: -14, spit: 0, pz: -.12, px: -.08, lx: .34, ly: 1.20, lz: .34, rx: -.36, ry: 1.18, rz: .30, jaw: 22, py: -.10 }, 'snap'],
-  [.20, { hyaw: -30, hrol: -18, hpit: 6, syaw: -14, srol: -10, spit: 4, pz: -.14, px: -.08, lx: .32, ly: 1.24, lz: .36, rx: -.34, ry: 1.22, rz: .32, jaw: 14 }, 'io'], [.42, {}, 'io']] });
-def('dolorArriba', { keys: [[.06, { hpit: -44, spit: -20, pz: -.18, py: .04, lx: .46, ly: 1.12, lz: .24, rx: -.46, ry: 1.12, rz: .20, jaw: 26, lfp: 18 }, 'snap'], [.26, { hpit: -30, spit: -14, pz: -.20, lx: .42, ly: 1.12, lz: .28, rx: -.42, ry: 1.12, rz: .24, jaw: 18 }, 'io'], [.56, {}, 'io']] });
-def('dolorCuerpo', { keys: [[.06, { spit: 46, py: -.26, pz: -.16, hpit: 22, lx: .20, ly: 1.06, lz: .28, rx: -.20, ry: 1.04, rz: .26, le: 10, re: 10, jaw: 30, ppit: 14 }, 'snap'], [.24, { spit: 40, py: -.26, pz: -.18, hpit: 16, lx: .18, ly: 1.08, lz: .28, rx: -.18, ry: 1.06, rz: .26, le: 10, re: 10, jaw: 20, ppit: 12 }, 'io'], [.48, {}, 'io']] });
+both('dolorJab', { keys: [
+  [.042, { hpit: -17, hyaw: -10, hrol: -4, spit: -3, pz: -.04, jaw: 12 }, 'snap'],
+  [.104, { hpit: -6, hyaw: -5, spit: -6, pz: -.08, jaw: 8 }, 'io'], [.235, {}, 'io']] });
+// En el gancho la mandíbula sale primero. El peso del torso cambia después.
+both('dolor', { keys: [
+  [.046, { hyaw: -40, hrol: -18, hpit: -8, syaw: -5, srol: -4, pz: -.04, px: -.03, jaw: 22 }, 'snap'],
+  [.132, { hyaw: -34, hrol: -21, hpit: -3, syaw: -24, srol: -16, spit: 3, pz: -.13, px: -.11, lx: .39, ly: 1.20, lz: .34, rx: -.32, ry: 1.20, rz: .30, jaw: 18, py: -.09 }, 'out'],
+  [.248, { hyaw: -15, hrol: -9, hpit: 7, syaw: -13, srol: -8, spit: 8, pz: -.09, px: -.06, jaw: 10, py: -.10 }, 'io'], [.42, {}, 'io']] });
+def('dolorArriba', { keys: [
+  [.048, { hpit: -40, spit: -7, pz: -.06, py: .015, jaw: 30, shrug: 5 }, 'snap'],
+  [.148, { hpit: -35, spit: -23, pz: -.18, py: .04, x3: .065, lx: .46, ly: 1.14, lz: .24, rx: -.46, ry: 1.14, rz: .20, jaw: 25, lfp: 22, rfp: 12 }, 'out'],
+  [.305, { hpit: -15, spit: -12, pz: -.20, py: -.085, lx: .42, ly: 1.11, lz: .28, rx: -.42, ry: 1.11, rz: .24, jaw: 15 }, 'io'], [.56, {}, 'io']] });
+def('dolorCuerpo', { keys: [
+  [.056, { spit: 27, py: -.14, pz: -.17, hpit: 5, jaw: 32, ppit: 9, le: 15, re: 15 }, 'snap'],
+  [.156, { spit: 42, py: -.32, pz: -.20, hpit: 19, lx: .16, ly: 1.01, lz: .32, rx: -.16, ry: 1.00, rz: .30, le: 6, re: 6, jaw: 24, ppit: 13 }, 'out'],
+  [.267, { spit: 32, py: -.24, pz: -.16, hpit: 14, lx: .16, ly: 1.05, lz: .32, rx: -.16, ry: 1.04, rz: .30, le: 9, re: 9, jaw: 15, ppit: 10 }, 'io'], [.48, {}, 'io']] });
+// Conservar la duración de cada reacción. La primera pose acusa el impacto,
+// la segunda absorbe el peso y la última clave siempre devuelve la guardia.
+function recibe(id, n, poses, alas = 0) {
+  const base = L[n] || L[n + 'I'];
+  const keys = base.keys.map(([t, p, e], i) => [t, { ...p, ...poses[i] }, e]);
+  (L[n] ? def : both)(id + '_' + n, { keys, alas });
+}
+
+// Vukán encoge las orejas y clava la pata exterior antes de recuperar el eje.
+recibe('lobo', 'dolorJab', [{ ear: 39, jaw: 24, hyaw: -15 }, { ear: 24, hpit: 4, jaw: 13, ly: 1.52 }]);
+recibe('lobo', 'dolor', [
+  { hyaw: -48, jaw: 38, ear: 44 }, { syaw: -31, px: -.19, py: -.28, ear: 34, lx: .56, ly: 1.08, rx: -.59, rfx: -.40, lfp: 18 },
+  { spit: 26, py: -.32, hpit: -8, ear: 18, jaw: 16, rfx: -.41, lfp: 14 }]);
+recibe('lobo', 'dolorCuerpo', [
+  { jaw: 39, ear: 39 }, { spit: 48, py: -.46, ear: 32, lx: .14, ly: .86, rx: -.14, ry: .87, lfp: 20 },
+  { spit: 38, py: -.37, hpit: -8, jaw: 22, ear: 21 }]);
+recibe('lobo', 'dolorArriba', [
+  { jaw: 43, ear: 38 }, { hpit: -45, jaw: 48, ear: 35, lx: .62, rx: -.61, lfp: 33, rfp: 23 },
+  { py: -.31, hpit: -11, ear: 24, spit: 6, rfx: -.33 }]);
+
+// Neferkal pierde el eje por segmentos y arrastra los antebrazos.
+recibe('momia', 'dolorJab', [{ hyaw: -19, hrol: -14, jaw: 7 }, { hrol: 10, pz: -.11, lw: 24, rw: 18 }]);
+recibe('momia', 'dolor', [
+  { hrol: -25, hyaw: -33, jaw: 11 }, { syaw: -37, pyaw: -23, lx: .45, ly: 1.67, rx: -.20, ry: .89, lw: 41, rw: -26 },
+  { syaw: -19, hrol: 11, lx: .34, ly: 1.36, ry: .94, lw: -18, rw: 19 }]);
+recibe('momia', 'dolorCuerpo', [
+  { spit: 21, jaw: 16 }, { spit: 38, hrol: 19, lx: -.12, rx: .13, ly: 1.18, ry: .93, syaw: 21, lw: 23, rw: -26 },
+  { spit: 25, hrol: -17, syaw: -7, py: -.18 }]);
+recibe('momia', 'dolorArriba', [
+  { hpit: -39, jaw: 22 }, { spit: -32, hrol: -14, pz: -.13, lx: .31, rx: -.29, ly: 1.46, ry: 1.54, lw: 27, rw: 35 },
+  { hrol: 18, hpit: -22, lx: .47, rx: -.48, ly: 1.01, ry: 1.07, lfp: 12 }]);
+
+// Galvano aguanta con el cuello rígido y los dos brazos caen con retraso.
+recibe('galvano', 'dolorJab', [{ hpit: -9, hyaw: -6, shrug: 8 }, { spit: -3, pz: -.06, le: 48, re: 45 }]);
+recibe('galvano', 'dolor', [
+  { hyaw: -22, hrol: -9, shrug: 12 }, { hyaw: -27, syaw: -29, srol: -10, ly: 1.39, ry: 1.31, py: -.16 },
+  { syaw: -18, srol: -11, py: -.21, ly: 1.09, ry: 1.04, le: 52, re: 47 }]);
+recibe('galvano', 'dolorCuerpo', [{ spit: 17, shrug: 10 }, { spit: 33, py: -.36, le: 31, re: 31 }, { py: -.31, hpit: 21 }]);
+recibe('galvano', 'dolorArriba', [
+  { hpit: -25, shrug: 15 }, { spit: -17, x3: .012, py: -.05, ly: 1.32, ry: 1.32, lfp: 10, rfp: 6 },
+  { spit: 4, py: -.25, ly: .89, ry: .89, le: 46, re: 46 }]);
+
+// Farol abre la boca, despliega las aletas y retrocede a ras de la lona.
+recibe('farol', 'dolorJab', [{ jaw: 32, hrol: -12 }, { jaw: 19, py: -.23, re: 61, le: 54 }]);
+recibe('farol', 'dolor', [
+  { jaw: 40, hrol: -22 }, { lx: .61, rx: -.51, ly: 1.32, ry: .97, le: 71, re: 54, jaw: 30, py: -.24 },
+  { spit: 21, py: -.29, syaw: -20, hpit: -5, jaw: 9 }]);
+recibe('farol', 'dolorCuerpo', [{ jaw: 39 }, { spit: 48, py: -.42, hpit: -4, jaw: 9 }, { py: -.35, hpit: -11, jaw: 26 }]);
+recibe('farol', 'dolorArriba', [
+  { jaw: 45, hpit: -35 }, { jaw: 39, lx: .65, rx: -.65, le: 72, re: 72, lfy: .07, rfy: .10 },
+  { jaw: 6, spit: 11, py: -.32, hpit: -18 }]);
+
+// Vesperia frena la caída con las alas y recoge las garras contra el pecho.
+recibe('vesperia', 'dolorJab', [{ hrol: -11, jaw: 8 }, { hyaw: -14, srol: -6, lfp: 12 }], .26);
+recibe('vesperia', 'dolor', [
+  { hrol: -23, hyaw: -44 }, { syaw: -34, lx: .53, ly: 1.44, rx: -.08, ry: 1.39, rfp: 25, lw: 19 },
+  { lx: .09, ly: 1.42, rx: -.14, ry: 1.25, hrol: -15, lfp: 11 }], .88);
+recibe('vesperia', 'dolorCuerpo', [{ jaw: 20 }, { lx: -.04, rx: .02, ly: 1.19, re: 32, le: 35, syaw: -13 }, { hpit: 23, srol: 9 }], .45);
+recibe('vesperia', 'dolorArriba', [
+  { jaw: 25 }, { x3: .12, lfp: 34, rfp: 29, lx: .59, rx: -.59, lw: 23, rw: 23 },
+  { hpit: -21, spit: -7, py: -.17, lx: .27, rx: -.27, ly: 1.02, ry: 1.02 }], 1);
+
+// Umbra pierde el compás. Primero se ladea la máscara, luego ceden las muñecas.
+recibe('umbra', 'dolorJab', [{ hrol: -17, hyaw: -15 }, { hrol: 6, hyaw: -8, lw: 20, rw: 15 }]);
+recibe('umbra', 'dolor', [
+  { hrol: -27, hyaw: -48, jaw: 5 }, { hrol: -29, srol: -20, lx: .55, ly: 1.74, lw: 28, ry: .98, rw: -21 },
+  { hyaw: -24, hrol: 8, ly: 1.51, lw: -24, ry: 1.10, rw: 12 }]);
+recibe('umbra', 'dolorCuerpo', [{ shrug: 14 }, { spit: 50, px: .19, srol: 12, lx: .52, ly: 1.28, lw: 36 }, { hrol: 18, hyaw: -20 }]);
+recibe('umbra', 'dolorArriba', [
+  { hrol: 15 }, { hpit: -45, hrol: 21, lx: .76, rx: -.72, ly: 1.43, ry: 1.30, lw: 39, rw: 32 },
+  { hrol: -12, syaw: 17, lx: .65, rx: -.56, lw: 24, rw: 15 }]);
+
+// Tizón sostiene la calabaza siempre con la izquierda, incluso al recibir un revés.
+for (const d of [-1, 1]) {
+  const lado = d < 0 ? 'I' : 'D';
+  recibe('tizon', 'dolorJab' + lado, [
+    { lx: .21 + d * .09, ly: 1.38, lz: .26, lr: 155, cgi: d * 14, jaw: 27 },
+    { lx: .21 + d * .05, ly: 1.22, lz: .30, lr: 165, cgi: d * 7 }]);
+  recibe('tizon', 'dolor' + lado, [
+    { lx: .25 + d * .12, ly: 1.44, lz: .24, lr: 156, cgi: d * 28, jaw: 34 },
+    { lx: .26 + d * .19, ly: 1.35, lz: .17, lr: 146, cgi: d * 39, rx: -.44, ry: 1.12 },
+    { lx: .20, ly: 1.19, lz: .36, lr: 174, cgi: -d * 9 }]);
+}
+recibe('tizon', 'dolorCuerpo', [{ ly: 1.32, lr: 155 }, { lx: .37, ly: 1.24, lz: .25, lr: 147 }, { lx: .28, ly: 1.14, lr: 154 }]);
+recibe('tizon', 'dolorArriba', [
+  { lx: .22, ly: 1.51, lr: 144, jaw: 39 }, { lx: .32, ly: 1.81, lz: .13, lr: 128, cgi: 22, jaw: 45 },
+  { lx: .29, ly: 1.33, lr: 150, cgi: -14, jaw: 12 }]);
+
 def('mareado', { loop: 1, keys: [
   [.45, { px: .10, srol: 12, spit: 16, hrol: 16, hyaw: 14, hpit: 16, py: -.18, lx: .36, ly: .98, lz: .34, rx: -.34, ry: .92, rz: .28, le: 20, re: 20, jaw: 20, prol: 4 }, 'io'],
   [.90, { px: .02, srol: 0, spit: 26, hrol: 0, hyaw: 0, hpit: 26, py: -.22, lx: .33, ly: .92, lz: .38, rx: -.33, ry: .92, rz: .34, le: 20, re: 20, jaw: 16 }, 'io'],
@@ -127,7 +228,7 @@ def('invoca', { still: 1, keys: [
   [.45, { py: -.10, spit: 10, hpit: 18, lx: .16, ly: 1.20, lz: .42, rx: -.16, ry: 1.20, rz: .42, le: 50, re: 50, pyaw: 0, syaw: 0 }, 'io'],
   [.85, { py: .04, spit: -18, hpit: -26, lx: .62, ly: 2.14, lz: .16, rx: -.62, ry: 2.14, rz: .16, le: 60, re: 60, lr: -30, rr: -30, pyaw: 0, syaw: 0, jaw: 28, shrug: 12 }, 'back'],
   [1.65, { py: .05, spit: -20, hpit: -28, lx: .66, ly: 2.18, lz: .12, rx: -.66, ry: 2.18, rz: .12, le: 60, re: 60, lr: -30, rr: -30, pyaw: 0, syaw: 0, jaw: 30, shrug: 12 }, 'io'], [2.0, {}, 'io']] });
-def('martillo', { hand: 'l', both: 1, hit: .50, aim: [.40, .60], trail: 1, keys: [
+def('martillo', { golpe: 'mazo', hand: 'l', both: 1, junto: 1, hit: .50, aim: [.40, .60], trail: 1, keys: [
   [.32, { lx: .16, ly: 2.36, lz: -.04, rx: -.16, ry: 2.36, rz: -.04, le: 70, re: 70, pyaw: 0, syaw: 0, spit: -24, pz: -.08, hpit: -10, jaw: 24 }, 'out'], [.42, { lx: .14, ly: 2.20, lz: .40, rx: -.14, ry: 2.20, rz: .40, le: 60, re: 60, pyaw: 0, syaw: 0, spit: -4, pz: .12, jaw: 34 }, 'in'],
   [.50, { lx: .10, ly: 1.60, lz: .92, rx: -.10, ry: 1.60, rz: .92, pyaw: 0, syaw: 0, spit: 24, pz: .32, py: -.18, lfz: .44, jaw: 38 }, 'lin'], [.64, { lx: .14, ly: .86, lz: .80, rx: -.14, ry: .86, rz: .80, pyaw: 0, syaw: 0, spit: 46, pz: .30, py: -.36, lfz: .44, jaw: 26 }, 'out'], [1.05, {}, 'io']] });
 both('dentellada', { hand: 'l', hit: .36, aim: [.9, 1], keys: [

@@ -2,7 +2,7 @@
 //   Del aparato: {t:'j',j} lo que se ve de mí en la sala (null: ya no estoy)   {t:'d',a,d} para un solo aparato   'ping'
 //   Al aparato:  {t:'yo',id,L} quién soy y quiénes están   {t:'p',id,j} alguien cambió   {t:'x',id} alguien se fue   {t:'d',de,d}   'pong'
 import { DurableObject } from 'cloudflare:workers';
-const CASAS = /^https:\/\/appassets\.androidplatform\.net$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/; // la aplicación, y las pruebas en la computadora
+const CASAS = /^https:\/\/appassets\.androidplatform\.net$|^https:\/\/allancrazyprogrammer\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/; // la aplicación, la página web y las pruebas en la computadora
 const CUPO = 400, LARGO = 4096, FICHA = 1024, RAFAGA = 150, CALLADO = 45e3;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 

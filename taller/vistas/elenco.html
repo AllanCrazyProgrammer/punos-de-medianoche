@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es" data-ensayo>
+<head>
+<meta charset="utf-8">
+<base href="../../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ensayo de golpes · Puños de Medianoche</title>
+<link rel="icon" href="taller/web/icono-192.png">
+<link rel="stylesheet" href="css/juego.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<style>
+#ensayo {
+  height:100%;overflow:auto;touch-action:pan-y;padding:24px 16px;
+  display:grid;place-items:safe center;background:radial-gradient(ellipse at 50% 28%,#372135,#130e1c 68%,#09070e)
+}
+#ensayo article {width:min(850px,100%);text-align:center}
+#ensayo header {display:flex;align-items:center;gap:15px;justify-content:center;color:#e4be7b;
+  font-size:16px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+#ensayo header::before,#ensayo header::after {content:"";width:64px;height:1px;background:#e4be7b77}
+#ensayo h1 {font:800 clamp(40px,8vh,75px)/1 var(--got);margin:8px 0 24px;color:#fff3d9}
+#cruce {display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative}
+#cruce label {position:relative;height:clamp(215px,40vh,360px);isolation:isolate;display:flex;
+  flex-direction:column;justify-content:flex-end;align-items:flex-start;overflow:hidden;
+  padding:clamp(12px,3vw,28px);border-bottom:3px solid var(--tinta);background:#08070a}
+#cruce img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%;z-index:-2}
+#cruce label:first-child img {transform:scaleX(-1)}
+#cruce label::before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07050dee,#07050d99 20%,transparent 62%);z-index:-1}
+#cruce small {color:var(--tinta);font-weight:800;text-transform:uppercase;letter-spacing:.15em;font-size:16px}
+#cruce strong {font:800 clamp(25px,5vw,46px)/1 var(--got);text-align:left;color:#fff4d8}
+#cruce strong::after {content:"";display:inline-block;border:solid var(--tinta);border-width:0 2px 2px 0;
+  padding:.09em;transform:rotate(45deg);vertical-align:middle;margin:-.1em 0 0 .35em}
+#cruce select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:700 21px var(--con)}
+#cruce .maestro {display:inline}
+#cruce label:focus-within {outline:3px solid var(--luna);outline-offset:2px}
+#cruce label:hover strong {color:var(--tinta)}
+#cambiar {position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:50px;height:50px;
+  background:#130e1c;border:1px solid #cda355;color:#ffdc94;border-radius:50%;font:26px/1 system-ui}
+#cambiar:hover {background:#412036}
+#golpes,#atajos {display:flex;justify-content:center;align-items:center;gap:clamp(10px,3vw,35px)}
+#golpes {margin:23px 0 25px}
+#golpes span,#atajos button {font:700 22px/1.12 var(--con);display:flex;align-items:center;gap:9px}
+#golpes kbd,#atajos kbd {display:inline-grid;place-items:center;width:30px;height:32px;flex-shrink:0;
+  font:800 20px var(--con);color:#ffe1a6;background:#130f18;border:1px solid #af8b52;border-radius:5px}
+#acciones {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:auto;max-width:760px}
+#acciones button {padding:10px 4px 12px;border:1px solid #947348;color:#fff1d6;
+  font:800 clamp(24px,4vw,29px)/1.1 var(--con);background:#1e1422}
+#acciones #nocaut {background:linear-gradient(#b52f39,#86182a);border-color:#e7b76a}
+#acciones button:hover {filter:brightness(1.25)}
+#ensayo p {color:#d1c6ce;font-size:19px;line-height:1.3;margin:15px auto 0;text-wrap:balance}
+#atajos {position:fixed;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);
+  padding:7px 14px;background:#09060dd9;border:1px solid #ffe6a04d;gap:18px;white-space:nowrap}
+#atajos button {font-size:20px;padding:2px 0;gap:6px}
+#atajos a {font-weight:700;color:#f5d28a;text-underline-offset:3px;pointer-events:auto}
+#atajos button:hover,#atajos button:active {color:#ffd787}
+#pant:not(:empty) ~ #atajos,.cine #atajos,.enLona #atajos {display:none}
+@media (max-width:630px) {
+  #acciones {grid-template-columns:1fr 1fr;gap:8px}
+  #acciones #nocaut {grid-column:1/-1;grid-row:1}
+  #acciones button {font-size:clamp(18px,5vw,24px)}
+  #cruce label {height:clamp(200px,31vh,300px);padding:12px 9px}
+  #cruce small {font-size:14px}
+  #cruce .maestro {display:none}
+  #cruce strong {font-size:clamp(21px,6vw,34px)}
+  #cambiar {width:39px;height:39px;font-size:21px;top:37%}
+  #golpes {display:grid;grid-template-columns:1fr 1fr;margin:17px auto;width:min(100%,346px);text-align:left;gap:9px}
+  #golpes span {font-size:19px}
+}
+@media (pointer:coarse),(max-width:740px) {
+  #atajos button {display:none}
+  #atajos {padding:4px 10px;bottom:calc(5px + var(--sb))}
+}
+@media (max-width:630px) and (max-height:710px) {
+  #ensayo {padding:12px 14px}
+  #ensayo header {font-size:13px;letter-spacing:.14em;gap:9px}
+  #ensayo header::before,#ensayo header::after {width:35px}
+  #ensayo h1 {font-size:clamp(29px,9.5vw,44px);margin:4px 0 12px}
+  #cruce label {height:clamp(145px,30vh,199px)}
+  #golpes {margin:12px auto;gap:7px}
+  #golpes span {font-size:18px}
+  #ensayo p {font-size:17px;margin-top:10px}
+}
+@media (max-height:510px) and (min-width:631px) {
+  #ensayo {padding:6px 16px}
+  #ensayo article {width:min(620px,100%)}
+  #ensayo h1 {font-size:34px;margin:0 0 7px}
+  #ensayo header {display:none}
+  #cruce label {height:42vh;padding:9px 12px}
+  #cruce strong {font-size:30px}
+  #golpes {margin:8px auto}
+  #golpes span,#ensayo p {font-size:17px}
+  #acciones button {padding:5px}
+  #ensayo p {margin-top:6px}
+}
+</style>
+</head>
+<body>
+<main id="ensayo">
+  <article>
+    <header>Puños de Medianoche</header>
+    <h1>Ensayo de golpes</h1>
+    <div id="cruce">
+      <label><img alt=""><small>Tu luchador</small><strong></strong><select id="yo" aria-label="Tu luchador"></select></label>
+      <label><img alt=""><small>Rival</small><strong></strong><select id="rival" aria-label="Rival"></select></label>
+      <button id="cambiar" aria-label="Intercambiar luchadores" title="Intercambiar luchadores">⇄</button>
+    </div>
+    <div id="golpes" aria-live="polite"></div>
+    <div id="acciones">
+      <button id="libre">Practicar golpes</button><button id="nocaut">Ensayar nocaut</button><button id="pelea">Contra la máquina</button>
+    </div>
+    <p id="nota" role="status">Elige a los luchadores en los retratos. Para el nocaut, espera a oír «Fight!» y conecta un gancho (K) o un upper (I).<br>El ensayo silencia la música y deja intacta tu partida.</p>
+  </article>
+</main>
+<script type="module">
+import { CHARS } from './js/chars.js';
+import { GOLPES } from './js/golpes.js';
+import { unlock, efectos } from './js/audio.js';
+
+const $ = s => document.querySelector(s), yo = $('#yo'), rival = $('#rival');
+const url = new URL(location.href), teclas = { jab:'J', gancho:'K', cuerpo:'L', upper:'I' };
+for (const lista of [yo, rival]) {
+  for (const [k, c] of Object.entries(CHARS)) lista.add(new Option(c.nombre, k));
+  lista.value = url.searchParams.get(lista.id);
+  if (!lista.value) lista.value = lista === yo ? 'galvano' : 'farol';
+  lista.onchange = () => muestra(lista);
+}
+function muestra(actual) {
+  if (yo.value === rival.value) {
+    const otra = actual === yo ? rival : yo;
+    otra.value = actual.dataset.anterior || (actual.value === 'farol' ? 'galvano' : 'farol');
+  }
+  for (const lista of [yo, rival]) {
+    const caja = lista.parentElement, id = lista.value;
+    lista.dataset.anterior = id;
+    caja.style.setProperty('--tinta', CHARS[id].color);
+    caja.querySelector('strong').innerHTML = CHARS[id].nombre.replace('Maestro ', '<span class="maestro">Maestro </span>');
+    caja.querySelector('img').src = 'assets/cara_' + id + '.webp';
+    url.searchParams.set(lista.id, id);
+  }
+  $('#golpes').innerHTML = golpes('span');
+}
+function golpes(tag) {
+  return Object.entries(GOLPES[yo.value]).map(([t, [nombre]]) =>
+    `<${tag} data-t="${t}"><kbd>${teclas[t]}</kbd>${nombre}</${tag}>`).join('');
+}
+$('#cambiar').onclick = () => { [yo.value, rival.value] = [rival.value, yo.value]; muestra(yo); };
+muestra(yo);
+
+// Se reutilizan el lienzo, los controles y la pelea normales. Solo este documento lleva data-ensayo.
+async function entra(modo) {
+  unlock();
+  const audio = efectos(), libre = modo === 'libre', nocaut = modo === 'nocaut';
+  for (const b of document.querySelectorAll('#acciones button, #cruce button, #cruce select')) b.disabled = true;
+  $('#nota').textContent = 'Preparando el ring…';
+  try {
+    const respuesta = await fetch('index.html');
+    if (!respuesta.ok) throw Error(respuesta.status);
+    const doc = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+    document.body.replaceChildren(...doc.body.querySelectorAll(':scope > [id]'));
+    const { inicio } = await import('./js/main.js');
+    const { api } = window.juego, p = api.prog();
+    p.elegido = yo.value; p.aj.mus = 0;
+    history.replaceState(null, '', url);
+    const opciones = libre ? { practica:'libre', reglas:{ furiaJ:3 } }
+      : nocaut ? { reglas:{ caidasR:1 } } : { breve:true };
+    opciones.modo = 'ensayo';
+    opciones.fin = (gana, por, resumen) => {
+      const resultado = gana ? 'Victoria' : 'Derrota', causa = por === 'nocaut' ? por : 'decisión';
+      $('#pant').innerHTML = `<section class="p fin"><h2>${resultado} por ${causa}</h2>
+        ${resumen}<button class="cta">Cambiar pareja</button></section>`;
+      $('#pant button').onclick = () => location.reload();
+    };
+    await inicio(async () => {
+      if (nocaut) await audio; // La presentación empieza al crear la pelea.
+      await Promise.all([api.prepara(rival.value, opciones), audio]);
+      const f = window.juego.f;
+      if (!f) throw Error('No se pudo abrir la pelea');
+      if (libre || nocaut) {
+        f.R.sinG = Infinity; f.poseGuardia();
+      }
+      if (nocaut) {
+        // El último punto de vida se disputa con los mismos golpes y reglas del ring.
+        f.R.hp = 1; f.ui.vida();
+        f.planea = () => { f.R.espera = Infinity; };
+      }
+    });
+    if (!window.juego.listo) return;
+    const bar = document.createElement('nav');
+    bar.id = 'atajos'; bar.setAttribute('aria-label', 'Ensayo de golpes');
+    bar.innerHTML = golpes('button') + '<a>Cambiar pareja</a>';
+    bar.querySelector('a').href = url;
+    bar.onclick = e => {
+      const t = e.target.closest('button')?.dataset.t;
+      if (t) { api.manda(t, true); api.manda(t, false); }
+    };
+    $('#capa').append(bar);
+  } catch (e) {
+    console.error(e);
+    const msg = document.createElement('p');
+    msg.textContent = 'No se pudo abrir el ensayo. Recarga la página para volver a intentarlo.';
+    msg.style.cssText = 'position:fixed;inset:0;z-index:99;padding:30px;background:#130e1c';
+    document.body.replaceChildren(msg);
+  }
+}
+for (const b of document.querySelectorAll('#acciones button')) b.onclick = () => entra(b.id);
+</script>
+</body>
+</html>

@@ -49,6 +49,13 @@ export class Heridas {
   }
   // zona: 'L' o 'R' lado propio de la cara, 'C' centro de la cara, 'T' torso. f = daño / vida maxima
   golpe(zona, f) { const x = this.x; if (zona === 'L') { x[0] += f; x[1] += f * .18; } else if (zona === 'R') { x[1] += f; x[0] += f * .18; } else if (zona === 'C') { x[0] += f * .62; x[1] += f * .62; } else x[2] += f; x[2] += zona === 'T' ? 0 : f * .12; for (let i = 0; i < 3; i++) this.o[i] = .90 * (1 - Math.exp(-3.1 * x[i])); }
+  sueltaVendas() {
+    for (const { r } of this.cin) if (r.oculta) { r.oculta = 0; r.init = false; }
+  }
+  agrieta() {
+    // La grieta se limita a la máscara incluso si el último golpe fue al cuerpo.
+    this.o[0] = Math.max(this.o[0], .82); this.o[1] = Math.max(this.o[1], .66);
+  }
   get total() { return Math.max((this.n[0] + this.n[1]) * .5, this.n[2], (this.n[0] + this.n[1] + this.n[2]) / 3); }
   punto(c, k = 0) { const q = c.r; return k ? q.p[q.n - 1] : q.p[0]; }
   update(dt, fx, vida, vis = true) {
