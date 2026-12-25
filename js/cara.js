@@ -186,7 +186,7 @@ export class Cara {
   suelta() { this.ev = null; this.cola = null; }
   mira(x, y) { this.mx = x; this.my = y; }
   seco() { this.x.set(this.t); this.v.fill(0); } // sin transicion
-  update(dt, P, K) {
+  update(dt, P, K, movimiento, tiempo) {
     const T = this.T += dt, t = this.t, x = this.x, g = this.g, am = this.am; t.fill(0); t[IX.lu] = 1; const q0 = 1 - Math.exp(-dt * 7);
     for (const n in this.an) if (!(n in am)) am[n] = 0; for (const n in am) { am[n] += ((this.an[n] || 0) - am[n]) * q0; if (am[n] < .003 && !this.an[n]) { delete am[n]; continue; } const e = g[n]; if (e) for (let i = 0; i < NC; i++) if (e.m[i]) t[i] += (i === IX.lu ? e.v[i] - 1 : e.v[i]) * am[n]; }
     if (this.cola) { this.cola.t += dt; if (this.cola.t >= 0 && !this.manda(this.cola.pri)) { this.ev = this.cola; this.ev.t = 0; this.cola = null; } }
@@ -201,6 +201,7 @@ export class Cara {
     // parpadeo; el ojo golpeado se queda a medio cerrar
     this.pp -= dt; if (this.pp < 0) { this.pt = 0; this.pp = Math.random() < .16 ? .24 : rnd(1.6, 4.6); } let bl = 0; if (this.pt < .30) { this.pt += dt; bl = paso(0, .05, this.pt) * (1 - paso(.09, .24, this.pt)); }
     const dn = this.cu.uDan.value; for (const [i, d] of [[IX.paL, dn.x], [IX.paR, dn.y]]) t[i] = Math.max(t[i] + paso(.30, .85, d) * .42 * (1 - Math.max(0, t[i])), Math.min(1, bl * 1.02 + t[i] * .2)); for (const [i, d] of [[IX.pbL, dn.x], [IX.pbR, dn.y]]) t[i] += paso(.30, .85, d) * .30;
+    movimiento?.rostro?.(tiempo, t, IX, P, K);
     const h = Math.min(dt, .05), nn = Math.max(1, Math.ceil(h / .009)), hh = h / nn, V = this.v; for (let r = 0; r < nn; r++) for (let i = 0; i < NC; i++) { const f = RAP[i]; V[i] = (V[i] + f * f * (t[i] - x[i]) * hh) / (1 + 2 * AMO[i] * f * hh + f * f * hh * hh); x[i] += V[i] * hh; }
     this.pinta(P, K, w);
   }

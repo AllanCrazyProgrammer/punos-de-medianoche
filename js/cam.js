@@ -1,5 +1,6 @@
 // Camara: encuadre de pelea segun la forma de la pantalla y planos especiales
 import * as THREE from 'three';
+import { miraVukan, planoVukan, victoriaVukan } from './vukan.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class Cam {
   constructor() { this.c = new THREE.PerspectiveCamera(42, 1, .05, 80); this.m = 'menu'; this.t = 0; this.p = V(0, 1.6, 4); this.l = V(0, 1.2, 0); this.f = 42; this.sh = 0; this.shT = 0; this.asp = 1; this.red = 1; this.f3 = null; this.k = 6; this.inset = { x: 0, y: 0 }; }
@@ -7,7 +8,9 @@ export class Cam {
   golpe(k) { this.kg = Math.max(this.kg || 0, k * this.red); }
   shake(a) { this.sh = Math.min(1.6, this.sh + a * this.red); }
   modo(m, d = 0) { this.m = m; this.t = 0; this.dur = d; if (m === 'corte') this.snap = 1; }
-  goal(F) { // destino: posicion, mira, campo
+  goal(F, solo) { // destino: posicion, mira, campo
+    const ganador = this.m === 'victoria' ? F?.aJ : this.m === 'victoriaR' ? F?.aR : solo;
+    if (ganador?.move === victoriaVukan) return planoVukan(this, ganador, !F);
     const v = this.asp < .8, m = this.m, J = F && F.aJ, R = F && F.aR, t = this.t; const P = V(), L = V(); let f = 42, k = 7, x = 0, y = 0;
     const base = () => { const hR = F ? F.cr.alto : 2.05, e = (hR - 2.05); if (v) { P.set(0, 2.10 + e * .3, 3.05); L.set(0, 1.12 + e * .4, -.5); f = 50 + Math.max(0, .52 - this.asp) * 34; } else { const s = Math.min(1, Math.max(0, (this.asp - .8) / .8)); P.set(0, 1.98 + e * .3, 2.42 - .06 * s); L.set(0, 1.235 + e * .5, -.62); f = 47 - 6 * s; } if (F && F.vista) { const q = F.vista, a = (P.z - q.zr) / (P.z - q.zj), y = (q.yj * a - q.yr) / (a - 1); P.y = Math.min(Math.max(P.y, y), P.y + .62);
       // la cara del rival queda siempre por debajo del marcador
@@ -99,8 +102,8 @@ export class Cam {
     else { const h = this.fh || 2.05, an = -.30 + Math.sin(t * .16) * .24; if (v) { P.set(Math.sin(an) * 2.35, h * .74, Math.cos(an) * 2.35); L.set(0, h * .60, 0); f = 52; } else { const sx = this.sx === undefined ? -.55 : this.sx; P.set(Math.sin(an) * 2.15 + sx, h * .78, Math.cos(an) * 2.15); L.set(sx, h * .73, 0); f = 38; } k = 5; }
     return { P, L, f, k, x, y };
   }
-  update(dt, F) {
-    this.t += dt; if (this.m === 'furia') { const q = this.t >= (this.f0 || .95) ? 1 : 0; if (q !== this.toma) { this.toma = q; this.snap = 1; } } const g = this.goal(F), q = this.snap ? 1 : 1 - Math.exp(-dt * g.k); this.snap = 0; this.p.lerp(g.P, q); this.l.lerp(g.L, q); this.f += (g.f - this.f) * q; this.sh *= Math.exp(-dt * 6.5); this.shT += dt * 34; const s = this.sh * .055, c = this.c; this.kg = (this.kg || 0) * Math.exp(-dt * 8);
+  update(dt, F, solo) {
+    this.t += dt; if (this.m === 'furia') { const q = this.t >= (this.f0 || .95) ? 1 : 0; if (q !== this.toma) { this.toma = q; this.snap = 1; } } const g = this.goal(F, solo), q = this.snap ? 1 : 1 - Math.exp(-dt * g.k); this.snap = 0; this.p.lerp(g.P, q); this.l.lerp(g.L, q); this.f += (g.f - this.f) * q; this.sh *= Math.exp(-dt * 6.5); this.shT += dt * 34; const s = this.sh * .055, c = this.c; this.kg = (this.kg || 0) * Math.exp(-dt * 8);
     c.position.set(this.p.x + Math.sin(this.shT * 1.3) * s, this.p.y + Math.sin(this.shT * 1.9 + 1) * s, this.p.z + Math.sin(this.shT * 1.1 + 2) * s * .5); c.up.set(Math.sin(this.shT * 1.7) * s * .5, 1, 0); c.lookAt(this.l.x + Math.sin(this.shT * 1.6 + 3) * s * .6, this.l.y + Math.sin(this.shT * 2.1) * s * .6, this.l.z); const fv = this.f - 3.4 * this.kg; if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); }
     // Desplazar el encuadre sin inclinar la cámara ni deformar el salto.
     const o = this.inset;
@@ -111,5 +114,6 @@ export class Cam {
       } else c.setViewOffset(this.w, this.h, this.w * o.x, this.h * o.y, this.w, this.h);
     }
     c.updateMatrixWorld();
+    if (g.vukan) miraVukan(g.vukan, c);
   }
 }

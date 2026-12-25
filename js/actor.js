@@ -173,8 +173,8 @@ export class Actor {
     const sp = this.sp, h = Math.min(dt, .033); for (const k in sp) { const s = sp[k]; const m = k[0] === 'l' || k[0] === 'r', st = m ? 270 : k[0] === 'p' ? 190 : 230, da = m ? 18 : k[0] === 'p' ? 17 : 15; s[1] += (-st * s[0] - da * s[1]) * h; s[0] += s[1] * h; if (!m) P[K[k]] += s[0]; }
     if (this.est) this.cubre(P, dt); else this.rig.codo.L.w = this.rig.codo.R.w = 0;
     for (const m of MANO) for (const k of m) P[K[k]] += sp[k][0];
-    P[K.hpit] = clamp(P[K.hpit], -48, 52); P[K.hyaw] = clamp(P[K.hyaw], -75, 75);
-    P[K.jaw] += this.jawAdd; P[K.ear] += this.earT; if (this.cara) this.cara.update(dt, P, K);
+    P[K.hpit] = clamp(P[K.hpit], this.move?.cuello ?? -48, 52); P[K.hyaw] = clamp(P[K.hyaw], -75, 75);
+    P[K.jaw] += this.jawAdd; P[K.ear] += this.earT; if (this.cara) this.cara.update(dt, P, K, this.move, this.mt);
     if (this.vy || this.off.y > 0) { this.off.y += this.vy * dt; this.vy -= 9.5 * dt; if (this.off.y <= 0) { this.off.y = 0; this.vy = 0; } } if (this.vz || Math.abs(this.off.z) > .001) { this.off.z += this.vz * dt; this.vz *= Math.exp(-dt * 7); this.off.z *= Math.exp(-dt * 3.2); if (Math.abs(this.vz) < .01) this.vz = 0; }
     // raiz: inclinacion para caidas
     const RP = this.root.position; this.root.rotation.set(P[K.x1] * D, (this.facing > 0 ? 0 : Math.PI) + P[K.root] * D + (this.yaw || 0), P[K.x2] * D, 'YXZ');

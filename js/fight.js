@@ -1,6 +1,7 @@
 // Logica del combate: estados, impactos, inteligencia del rival, caidas, asaltos y poderes
 import * as THREE from 'three';
 import { M } from './moves.js';
+import { RESPIRO } from './vukan.js';
 import { GOLPES, COMBOS, ESTILO } from './golpes.js';
 import { clamp, lerp } from './actor.js';
 import { CHARS, tir, vue } from './chars.js';
@@ -318,7 +319,27 @@ export class Fight {
     this.en(diez ? .76 : .29, () => {
       S.locutor([por, gana ? this.idJ : this.idR, 'gana'], diez ? 2.44 : 2.91, .06);
     });
-    this.seq([[.5, () => { if (gana) { this.aJ.facing = 1; this.aJ.base.set(0, 0, .25); this.aJ.pv.set(0, 0, 0); this.aR.base.z -= .75; if (por !== 'nocaut') this.aR.base.x = .9; } else { this.aJ.base.x = -.5; } this.cam.modo(gana ? 'victoria' : 'victoriaR'); this.cara(A, 'triunfo', { d: 1e9, a: .15, pri: 9 }); A.play((gana ? this.mJ : this.mR).call(this, 'victoria')); if (A.ch.meshes.alaL) A.wingT = 1; }], [.89, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2, 2, true)], [.6, () => gana ? S.win() : S.lose()], [3.3, () => this.ui.fin(gana, por, this.stats)]]);
+    const vukan = A.ch.name === 'lobo';
+    this.en(.5, () => {
+      if (gana) {
+        this.aJ.facing = 1; this.aJ.base.set(0, 0, .25); this.aJ.pv.set(0, 0, 0);
+        this.aR.base.z -= .75;
+        if (por !== 'nocaut') this.aR.base.x = .9;
+      } else this.aJ.base.x = -.5;
+      this.cam.modo(gana ? 'victoria' : 'victoriaR');
+      if (vukan) {
+        // El contraplano del aullido atraviesa el lugar del rival.
+        (gana ? this.aR : this.aJ).root.visible = false;
+        this.cam.snap = 1;
+        A.cara?.suelta();
+      } else this.cara(A, 'triunfo', { d: 1e9, a: .15, pri: 9 });
+      A.play(gana ? this.mJ('victoria') : this.mR('victoria'));
+      if (A.ch.meshes.alaL) A.wingT = 1;
+    });
+    if (vukan) this.en(.5 + RESPIRO, () => S.victoriaLobo());
+    else this.en(.89, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2, 2, true));
+    this.en(.6, () => gana ? S.win() : S.lose());
+    this.en(3.3, () => this.ui.fin(gana, por, this.stats));
   }
   finAsalto() {
     this.fase = 'descanso'; if (this.asalto < this.nAs) S.bell(1); S.crowd(1.2, 2.4); this.fu.limpia(); this.R.cola = []; this.seqR = null; this.setR('espera'); this.aR.stop(); this.aJ.stop(); this.setJ('libre'); this.fx.trailOff(this.aR); this.limpiaAmb(); const J = this.J, R = this.R;

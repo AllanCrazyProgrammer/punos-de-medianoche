@@ -2,7 +2,10 @@
 import json,base64,struct,numpy as np
 from rutas import ASSETS as A_
 def lee(n):
-    b=base64.b64decode(json.load(open(A_+n+'.json'))['malla']); hl=struct.unpack('<I',b[4:8])[0]; h=json.loads(b[8:8+hl]); base=8+hl; P={}
+    return decodifica(base64.b64decode(json.load(open(A_+n+'.json'))['malla']))
+
+def decodifica(b):
+    hl=struct.unpack('<I',b[4:8])[0]; h=json.loads(b[8:8+hl]); base=8+hl; P={}
     for p in h['parts']:
         nv=p['nv']; q=np.frombuffer(b,np.uint16,nv*4,base+p['pos'][0]).reshape(-1,4)[:,:3]; V=np.array(p['pos'][1])+q*np.array(p['pos'][2]); N=np.frombuffer(b,np.int8,nv*4,base+p['nor']).reshape(-1,4)[:,:3]/127.
         io,ic,ib=p['idx']; F=np.frombuffer(b,np.uint32 if ib==4 else np.uint16,ic,base+io).reshape(-1,3).astype(np.int32)
@@ -10,6 +13,7 @@ def lee(n):
         if 'uv' in p and p['uv'] is not None: d['UV']=np.frombuffer(b,np.uint16,nv*2,base+p['uv']).reshape(-1,2)/65535.
         if 'si' in p: d['SI']=np.frombuffer(b,np.uint8,nv*4,base+p['si']).reshape(-1,4); d['SW']=np.frombuffer(b,np.uint8,nv*4,base+p['sw']).reshape(-1,4)/255.
         if 'col' in p and p['col'] is not None: d['COL']=np.frombuffer(b,np.uint8,nv*4,base+p['col']).reshape(-1,4)
+        if p.get('fur') is not None: d['FUR']=np.frombuffer(b,np.int8,nv*4,base+p['fur']).reshape(-1,4)/127.
         P[p['name']]=d
     return h,P
 if __name__=='__main__':

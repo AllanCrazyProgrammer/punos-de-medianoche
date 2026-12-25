@@ -186,6 +186,29 @@ svg{display:block;width:100%;height:100%;fill:currentColor}
 @media(max-width:720px) and (min-aspect-ratio:1/1){.riv{padding:10px}.riv em{font-size:16px;padding:4px 7px;white-space:nowrap}}
 .ladoP{display:grid;gap:14px}.ladoP:empty{display:none}@media(min-aspect-ratio:1/1){.fin{background:linear-gradient(90deg,#120c18d9,#120c1880 42%,#120c1800 66%),linear-gradient(#120c1800 34%,#120c18f0 86%)}.pau{width:min(820px,100%);grid-template-columns:auto minmax(0,1fr);gap:12px 44px;align-items:start}.pau h2{grid-column:1/-1}.pau .ops{grid-row:2;grid-column:1}.pau .ladoP{grid-row:2;grid-column:2;padding-top:6px}.pau .mov{grid-template-columns:1fr 1fr;gap:8px 20px}}
 .p.ama{background:linear-gradient(#ffb0668c,#e0705a59 30%,#120c1800 58%),linear-gradient(#120c1800 30%,#120c18f0 80%)}
+/* Dejar libres el hocico durante el aullido y los ojos en el primer plano. */
+.aullido .fin .dos{padding:2px 3px}
+@media (min-aspect-ratio:1/1) {
+  .aullido .fin h2{font-size:min(6.7vw,12vh,96px)}
+  .aullido .fin .dos{width:min(59vw,820px);grid-template-columns:1.19fr 1fr;gap:2vw}
+  .aullido .fin .res{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 1vw}
+  .aullido .fin>.res{width:min(56vw,720px)}
+  .aullido .fin .rec{max-width:56vw}
+}
+@media (max-aspect-ratio:4/5) {
+  .aullido .fin{background:linear-gradient(#120c18a6,transparent 16%,transparent 39%,#120c18ed 67%)}
+  .aullido .fin h2{font-size:min(10.4vw,80px)}
+}
+@media (max-aspect-ratio:4/5) and (max-height:680px) {
+  .aullido .fin .dos{gap:6px;max-height:calc(54dvh - 80px)}
+  .aullido .fin .meta{font-size:15px;gap:4px 8px}
+  .aullido .fin .meta span b{font-size:18px}
+  .aullido .fin .cb{width:15px;height:15px}
+  .aullido .fin .toq{gap:2px}
+  .aullido .fin .toq li,.aullido .fin .con,.aullido .fin .res dt{font-size:16px}
+  .aullido .fin .log{gap:7px}
+  .aullido .fin .res dd{font-size:23px}
+}
 .fin>*{flex-shrink:0}.fin .dos{flex-shrink:1;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:none}
 @media(max-aspect-ratio:4/5) and (max-height:600px){.tit .ops .op:not(.uno){min-height:42px;font-size:25px}.tit .ops .ch{font-size:22px}.toq{gap:4px}.toq li{font-size:18px}.fin{gap:9px}.log{gap:8px}.res{gap:5px 10px}.res dd{font-size:26px}.cmp{max-height:44vh;max-height:44dvh}}
 @media(max-aspect-ratio:4/5){.esc ol{grid-auto-rows:minmax(74px,1fr);scrollbar-width:thin;scrollbar-color:#ece4d04d #0000}.riv{min-height:74px;align-content:center}.riv em{position:absolute;right:10px;bottom:10px;margin:0;font-size:17px;padding:4px 8px 5px}}
