@@ -88,7 +88,8 @@ public class Principal extends Activity {
 
   // ---- el juego
   void abre() {
-    if (abierto) return; abierto = true; juego.arranca(); creaWeb(); Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(web.getSettings().getUserAgentString());
+    if (abierto || isDestroyed()) return; abierto = true; // si Android rehízo la pantalla mientras buscaba cambios, la vieja no debe abrir otro juego detrás
+    juego.arranca(); creaWeb(); Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(web.getSettings().getUserAgentString());
     if (m.find() && Integer.parseInt(m.group(1)) < 89) { que.setText("Este teléfono tiene un navegador interno viejo. Actualiza «Android System WebView» en Play Store y vuelve a abrir el juego."); barra.setVisibility(View.GONE); sigue.setVisibility(View.GONE); return; }
     web.loadUrl(INICIO); vigila();
   }
