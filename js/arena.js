@@ -13,6 +13,35 @@ export const ARENAS = {
   tizon: { nombre: 'El camposanto del puente viejo', key: '#ffe0bc', ki: 76, r1: '#52c4b6', r1i: 3.0, r2: '#ff8a34', r2i: 3.2, fill: '#86b4ac', fi: .55, env: 1.45, gain: 1.06, rope: ['#7a5632', '#a8501c', '#7a5632'], post: '#4a3524', pm: 0, eyes: '#ff9a3a', dust: ['#ff9a4a', 2], fog: '#2f5450', cap: '#ff9a3c', exp: 1.05, ln: 'lona_tizon_n', caballo: 1 }
 };
 const R = Math.PI / 180, TC = new THREE.Color();
+// Sombras de contacto sobre la lona. Con luz de frente o sombras de baja
+// resolución se pierde la referencia del suelo bajo una espalda horizontal.
+const apoyos = [
+  ['pelvis', .47], ['spine1', .49], ['spine3', .52], ['head', .37],
+  ['handL', .32], ['handR', .32], ['calfL', .34], ['calfR', .34],
+  ['footL', .30], ['footR', .30]
+];
+function sombraLona() {
+  const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(2, 2));
+  g.setAttribute('huella', new THREE.InstancedBufferAttribute(new Float32Array(4 * apoyos.length), 4));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 huella; varying vec2 d; varying float fuerza;
+      void main() {
+        d = position.xy; fuerza = huella.w;
+        vec3 p = vec3(huella.x + d.x * huella.z, .003, huella.y - d.y * huella.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+      }`,
+    fragmentShader: `varying vec2 d; varying float fuerza;
+      void main() {
+        float s = max(0., 1. - dot(d,d));
+        gl_FragColor = vec4(0.002, 0.001, 0.003, s*s*s*fuerza);
+      }`
+  });
+  const sombra = new THREE.Mesh(g, m);
+  sombra.visible = sombra.frustumCulled = false;
+  sombra.renderOrder = -1;
+  return sombra;
+}
 export class Arena {
   constructor(pipe) { this.red = 1; this.fk = 0; this.fT = 0; this.ray = 0; this.fu = null; this.pipe = pipe; this.g = new THREE.Group(); this.scene = new THREE.Scene(); this.scene.add(this.g); this.t = 0; this.shake = 0; this.dark = 0; this.pm = new THREE.PMREMGenerator(pipe.r); this.build(); }
   build() {
@@ -33,6 +62,7 @@ export class Arena {
     this.r1 = new THREE.DirectionalLight('#fff', 3); this.r1.position.set(-3.2, 2.7, -3.4); this.r2 = new THREE.DirectionalLight('#fff', 1.5); this.r2.position.set(3.4, 1.9, -2.8); this.fill = new THREE.DirectionalLight('#fff', .5); this.fill.position.set(.6, 1.6, 5); g.add(this.r1, this.r2, this.fill);
     this.pt = new THREE.PointLight('#fff', 0, 6, 2); g.add(this.pt); this.ptE = 0;
     // lona
+    this.sombraLona = sombraLona(); this.pApoyo = new THREE.Vector3(); g.add(this.sombraLona);
     this.mat = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0, envMapIntensity: .6 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 6.3), this.mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; g.add(m); this.floor = m;
     const ap = new THREE.Mesh(new THREE.BoxGeometry(6.6, .9, 6.6), new THREE.MeshStandardMaterial({ color: '#0c0a0c', roughness: .9 })); ap.position.y = -.462; g.add(ap); this.apron = ap;
     const bd = new THREE.MeshStandardMaterial({ color: '#241a16', roughness: .7 }); this.edge = bd; for (const [x, z, w, d] of [[0, -3.2, 6.6, .16], [0, 3.2, 6.6, .16], [-3.2, 0, .16, 6.6], [3.2, 0, .16, 6.6]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, .06, d), bd); e.position.set(x, .01, z); e.receiveShadow = true; g.add(e); }
@@ -43,6 +73,8 @@ export class Arena {
     this.ropes = []; this.ropeM = [0, 1, 2].map(() => new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: .8 }));
     for (let i = 0; i < 3; i++) for (const [a, b] of [[[-1, -1], [1, -1]], [[-1, -1], [-1, 1]], [[1, -1], [1, 1]]]) {
       const y = .52 + i * .36, A = new THREE.Vector3(a[0] * 2.98, y, a[1] * 2.98), B = new THREE.Vector3(b[0] * 2.98, y, b[1] * 2.98), c = new THREE.QuadraticBezierCurve3(A, A.clone().lerp(B, .5).setY(y - .035), B); const t = new THREE.Mesh(new THREE.TubeGeometry(c, 20, .021, 7), this.ropeM[i]); g.add(t); this.ropes.push(t);
+      const p = t.geometry.attributes.position;
+      t.userData.cuerda = { base: p.array.slice(), ondas: [], impulso: 0, suelta: true };
     }
     // publico: ojos en la oscuridad
     const n = 150, ep = [], es = []; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = (rnd() - .5) * 2.5, r = 5.4 + rnd() * 6.5; const x = Math.sin(a) * r, z = -Math.cos(a) * r; if (Math.abs(x) < 3.4 && z > -3.6) continue; const y = -.55 + rnd() * .75 + (r - 5) * .05, q = rnd(), w = .045 + rnd() * .035; ep.push(x - w, y, z, x + w, y, z); es.push(q, 1, q, 1); }
@@ -81,8 +113,54 @@ export class Arena {
   setShadow(n) { if (this.key.shadow.mapSize.x !== n) { this.key.shadow.mapSize.set(n, n); this.key.shadow.map && this.key.shadow.map.dispose(); this.key.shadow.map = null; } this.key.castShadow = n > 0; }
   apply() { const c = this.c, d = 1 - this.dark * .93, f = this.fu, k = f ? this.fk : 0, z = n => 1 + ((f && f[n] !== undefined ? f[n] : 1) - 1) * k, y = this.ray, fl = f && f.parpadeo ? 1 + f.parpadeo * this.red * k * (.5 * Math.sin(this.t * 7.3) * Math.sin(this.t * 11.1) + .3 * Math.sin(this.t * 17.3)) : 1; this.tine(); this.key.intensity = c.ki * d * z('ki') * (1 + y * .5); this.r1.intensity = c.r1i * (1 - this.dark * .80) * z('r1i') * fl + y * 7; this.r2.intensity = c.r2i * (1 - this.dark * .85) * z('r2i') * fl + y * 4; this.fill.intensity = c.fi * 1.7 * d * z('fi'); this.scene.environmentIntensity = c.env * (1 - this.dark * .92) * z('env'); this.dm.uniforms.ray.value = y; this.dm.uniforms.dark.value = this.dark; this.shaftM.uniforms.k.value = d; }
   light(p, col, e) { this.pt.position.copy(p); this.pt.color.set(col); this.ptE = e; }
-  update(dt, H) {
+  golpeLona(p, peso) {
+    this.shake = Math.max(this.shake, .72 * peso);
+    // La vibración llega antes a la cuerda más cercana y pierde fuerza al subir.
+    for (const r of this.ropes) {
+      const d = r.userData.cuerda;
+      d.ondas = Array.from({ length: 21 }, (_, i) => {
+        const k = i * 8 * 3;
+        return Math.hypot(d.base[k] - p.x, d.base[k + 1], d.base[k + 2] - p.z) / 19;
+      });
+      d.impulso = peso; d.inicio = this.t;
+    }
+  }
+  cuerdas() {
+    this.ropes.forEach((r, i) => {
+      const d = r.userData.cuerda, t = this.t - d.inicio;
+      if (t > 1.28) d.impulso = 0;
+      if (!this.shake && !d.impulso && d.suelta) return;
+      d.suelta = !this.shake && !d.impulso;
+      const pos = r.geometry.attributes.position;
+      const k = Math.sin(this.t * 38 + i) * this.shake * .018;
+      // Los extremos quedan fijos en los postes. Cada sección del tubo
+      // se mueve entera para conservar el grosor.
+      for (let j = 1; j < 20; j++) {
+        const u = t - d.ondas[j];
+        const golpe = d.impulso && u > 0 ? .085 * d.impulso * Math.exp(-u * 4.9) * Math.sin(32 * u) / (1 + 3 * d.ondas[j]) : 0;
+        const y = Math.sin(j * Math.PI / 20) * (k - golpe) * this.red;
+        for (let b = j * 8; b < j * 8 + 8; b++) pos.setY(b, d.base[3 * b + 1] + y);
+      }
+      pos.needsUpdate = true;
+    });
+  }
+  apoyo(a) {
+    const sombra = this.sombraLona;
+    sombra.visible = !!a && a.root.visible;
+    if (!sombra.visible) return;
+    const geo = sombra.geometry, huellas = geo.attributes.huella, k = a.rig.k * a.rig.s;
+    let n = 0;
+    for (const [nombre, r] of apoyos) {
+      const p = a.world(nombre, this.pApoyo);
+      const altura = Math.max(0, p.y / k - r * .43), fuerza = 1 - altura / .57;
+      if (fuerza > 0) huellas.setXYZW(n++, p.x, p.z, (r + altura * .55) * k, .60 * fuerza * fuerza);
+    }
+    geo.instanceCount = n;
+    huellas.needsUpdate = true;
+  }
+  update(dt, H, caido) {
+    this.apoyo(caido);
     this.t += dt; const t = this.t; if (Math.abs(this.fT - this.fk) > .0005) this.fk += (this.fT - this.fk) * (1 - Math.exp(-dt * (this.fT ? 3.2 : 2.0))); else this.fk = this.fT; if (this.ray > .001) this.ray *= Math.exp(-dt * 7); else this.ray = 0; for (const m of [this.dm, this.eyeM, this.dustM, this.shaftM, this.fogM]) m.uniforms.time.value = t; this.eyeM.uniforms.ex.value += ((this.excite || 0) - this.eyeM.uniforms.ex.value) * Math.min(1, dt * 5); this.excite = Math.max(0, (this.excite || 0) - dt * .6); const s = H / 900; this.eyeM.uniforms.sz.value = s; this.dustM.uniforms.sz.value = s; this.ptE *= Math.exp(-dt * 8); this.pt.intensity = this.ptE; U.time.value = t;
-    if (cuadra.c) cuadra.c.update(dt, 1 - this.dark * .5); if (this.c) this.apply(); this.shake = Math.max(0, this.shake - dt * 2.2); const k = this.shake * .02; this.ropes.forEach((r, i) => { r.position.y = Math.sin(t * 38 + i) * k; });
+    if (cuadra.c) cuadra.c.update(dt, 1 - this.dark * .5); if (this.c) this.apply(); this.shake = Math.max(0, this.shake - dt * 2.2); this.cuerdas();
   }
 }

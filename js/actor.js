@@ -20,6 +20,11 @@ for (const [ks, f, z] of [[['lx', 'ly', 'lz'], 16, .66], [['rx', 'ry', 'rz'], 14
 const INER = ['px', 'py', 'pz', 'pyaw', 'ppit', 'prol', 'syaw', 'spit', 'srol', 'hyaw', 'hpit', 'hrol', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'le', 're', 'shrug', 'jaw'].map(k => [K[k], ['px', 'py', 'pz', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz'].includes(k) ? 3.2 : 420]);
 const TRONCO = ['px', 'py', 'pz', 'pyaw', 'ppit', 'prol', 'syaw', 'spit', 'srol', 'hyaw', 'hpit', 'hrol', 'shrug', 'lfx', 'lfy', 'lfz', 'lfp', 'rfx', 'rfy', 'rfz', 'rfp', 'wx', 'wy', 'wz', 'x3'].map(k => K[k]);
 const MANO = [['lx', 'ly', 'lz'], ['rx', 'ry', 'rz']];
+// Respuesta relativa del cuello, la cadera y los brazos al mismo impulso.
+const MOVILIDAD = {
+  lobo: [1.05, .98, .93], momia: [.94, .89, 1.35], galvano: [.51, .56, .84],
+  farol: [1.07, 1.13, 1.28], vesperia: [1.10, 1.27, .95], umbra: [1.16, .86, 1.20], tizon: [.86, 1, .88]
+};
 export class Actor {
   constructor(ch, { height, stance = {}, idle = {}, facing = 1, ghost = false }) {
     this.ch = ch; this.rig = new Rig(ch, height); this.root = ch.root; this.facing = facing; this.stance = mk(stance, STANCE); this.idle = { bob: .018, sway: .02, f: 1.5, ...idle };
@@ -73,7 +78,7 @@ export class Actor {
   pasitos(P, dt) {
     const q = this.ps || (this.ps = { t: .5 + Math.random(), u: -1, i: 0, x0: 0, z0: 0, x: 0, z: 0, w: 0, a: [0, 0, 0, 0], cola: 0 }), [am, mi, ma] = this.est.paso, rp = !this.move && this.tpK < .4, a = q.a, k = this.facing < 0 ? .6 : 1; q.w += ((rp ? 1 : 0) - q.w) * (1 - Math.exp(-dt * 9));
     if (q.u < 0) { if (q.cola) { q.cola = 0; q.i = 1 - q.i; q.u = 0; } else if (rp && (q.t -= dt) <= 0) { q.t = mi + Math.random() * (ma - mi); q.x = (Math.random() * 2 - 1) * am * k; q.z = (Math.random() * 2 - 1) * am * .8 * k; q.i = q.x > a[0] ? 0 : 1; q.cola = 1; q.u = 0; } if (q.u === 0) { q.x0 = a[q.i * 2]; q.z0 = a[q.i * 2 + 1]; } }
-    if (q.u >= 0) { q.u = Math.min(1, q.u + dt / .18); const e = ease.io(q.u), s = Math.sin(q.u * Math.PI) * q.w, i = q.i; a[i * 2] = lerp(q.x0, q.x, e); a[i * 2 + 1] = lerp(q.z0, q.z, e); P[i ? K.rfy : K.lfy] += .038 * s; P[i ? K.rfp : K.lfp] += 13 * s; P[K.px] += (i ? .016 : -.016) * s; P[K.prol] += (i ? 1.4 : -1.4) * s; if (q.u >= 1) q.u = -1; }
+    if (q.u >= 0) { q.u = Math.min(1, q.u + dt / .18); const e = ease.io(q.u), s = Math.sin(q.u * Math.PI) * q.w, i = q.i; a[i * 2] = lerp(q.x0, q.x, e); a[i * 2 + 1] = lerp(q.z0, q.z, e); P[i ? K.rfy : K.lfy] += .038 * s; P[i ? K.rfp : K.lfp] += 13 * s; P[K.px] += (i ? .016 : -.016) * s; P[K.prol] += (i ? 1.4 : -1.4) * s; if (q.u >= 1) { q.u = -1; if (q.w > .7 && q.cola && this.alPisar) this.alPisar(); } }
     P[K.lfx] += a[0] * q.w; P[K.lfz] += a[1] * q.w; P[K.rfx] += a[2] * q.w; P[K.rfz] += a[3] * q.w; P[K.px] += (a[0] + a[2]) * .5 * q.w; P[K.pz] += (a[1] + a[3]) * .5 * q.w;
   }
   // no te quita la vista de encima: la cabeza sigue al otro con un poco de retraso
@@ -86,28 +91,69 @@ export class Actor {
   desvia(s) { const h = this.sp, g = this.lado(s) === 'L' ? 'l' : 'r', o = g === 'l' ? 'r' : 'l'; h[g + 'x'][1] += s * 4.2; h[g + 'z'][1] += 3.4; h[g + 'y'][1] += 1.2; h[o + 'z'][1] += 1.6; h.syaw[1] -= 170 * s; h.pz[1] += 1.4; h.spit[1] += 90; }   // parada: el guante aparta el golpe hacia afuera
   // un golpe se estrella en la guardia: s lado del que llega (+ su izquierda), f fuerza
   bloquea(t, s, f = 1) {
+    s *= this.facing;
+    f *= Math.sqrt(MOVILIDAD[this.personaje]?.[1] || 1);
     const h = this.sp, g = this.lado(s), a = g === 'L' ? 'l' : 'r', b = a === 'l' ? 'r' : 'l', p = (k, v) => { h[k][1] += v; }, S = s || 1;
     if (t === 'cuerpo') { p(a + 'z', -3.4 * f); p(b + 'z', -2.4 * f); p(a + 'y', -1.3 * f); p(b + 'y', -.7 * f); p('spit', 290 * f); p('pz', -2.0 * f); p('py', -1.9 * f); p('hpit', 150 * f); p('syaw', 110 * S * f); p('hrol', -60 * S * f); }
     else if (t === 'gancho') { p(a + 'x', -S * 4.4 * f); p(b + 'x', -S * 2.6 * f); p(a + 'z', -1.6 * f); p('syaw', -150 * S * f); p('srol', -120 * S * f); p('hrol', -150 * S * f); p('hyaw', -120 * S * f); p('px', -1.3 * S * f); p('py', -.6 * f); }
     else if (t === 'upper') { p('ly', 2.5 * f); p('ry', 2.5 * f); p('lx', 1.2 * f); p('rx', -1.2 * f); p('lz', -1.4 * f); p('rz', -1.4 * f); p('hpit', -260 * f); p('spit', -170 * f); p('py', 1.5 * f); p('pz', -1.2 * f); }
     else { p(a + 'z', -4.4 * f); p(b + 'z', -2.0 * f); p(a + 'x', -S * 1.3 * f); p(a + 'y', -1.5 * f); p('hpit', -150 * f); p('spit', -130 * f); p('syaw', 170 * S * f); p('pz', -1.6 * f); p('py', -.9 * f); p('hrol', -70 * S * f); }
-    this.aplasta(g, .8 * f); if (f > .8 && t !== 'jab') this.avienta(0, -.75 * f);
+    this.aplasta(g, .8 * f); if (f > .8 && t !== 'jab') this.avienta(0, -.75 * f * this.facing);
+  }
+  // El lado viene en espacio del ring. Los huesos y muñecas están en
+  // espacio del actor y el desplazamiento completo vuelve al del ring.
+  absorbe(tipo, lado, fuerza, abajo = false) {
+    const [cuello, masa, brazo] = MOVILIDAD[this.personaje] || [1, 1, 1];
+    const s = lado * this.facing, f = clamp(fuerza, .18, 1.7);
+    const cabeza = f * cuello, cadera = f * masa;
+    if (abajo) this.hit({ spit: 225 * cadera, hpit: 184 * cabeza, py: -2.1 * cadera, pz: -1.4 * cadera });
+    else if (tipo === 'cuerpo') this.hit({ spit: 238 * cadera, py: -1.55 * cadera, pz: -2.7 * cadera,
+      syaw: -110 * s * cadera, hpit: 92 * cabeza, srol: -73 * s * cadera });
+    else if (tipo === 'upper') this.hit({ hpit: -259 * cabeza, spit: -121 * cadera, py: 1.35 * cadera,
+      pz: -1.85 * cadera, hrol: 52 * s * cabeza, hyaw: -58 * s * cabeza });
+    else {
+      const gancho = tipo !== 'jab';
+      this.hit({ hyaw: -(gancho ? 360 : 157) * s * cabeza, hrol: (gancho ? 227 : 77) * s * cabeza,
+        hpit: -129 * cabeza, syaw: -119 * s * cadera, srol: 122 * s * cadera,
+        px: -(gancho ? 2.05 : .55) * s * cadera, pz: -(gancho ? 1.75 : 1.52) * cadera });
+    }
+    // Los guantes tardan un instante en seguir al pecho, con más
+    // recorrido en el lado contrario al golpe.
+    const k = f * brazo, y = (tipo === 'upper' ? -1.34 : tipo === 'cuerpo' ? .72 : -.50) * k;
+    this.hit({ lx: s * k, rx: s * k, ly: y, ry: y, lz: (.90 - s * .55) * k, rz: (.90 + s * .55) * k });
+    if (tipo !== 'jab' && cadera > .56) {
+      this.avienta(tipo === 'upper' && !abajo ? .79 * cadera : 0, -.81 * cadera * this.facing);
+    }
   }
   cinta(c) { const q = new Ribbon(this.ch, c); q.oculta = c.oculta || 0; this.ribbons.push(q); return q; }
   hit(imp) { for (const k in imp) this.sp[k][1] += imp[k]; }          // impulso
   // golpe recibido en un punto del mundo: la carne se hunde y vibra, pegada al hueso mas cercano
   carne(p, dir, amp, rad, bone, col) { const b = this.ch.bones[bone] || this.ch.bones.head, cu = this.ch.cu, k = this.rig.k; this.gol = { b, p: b.worldToLocal(p.clone()), d: dir.clone().applyAxisAngle(UP, -this.root.rotation.y).multiplyScalar(1 / k), a: amp, t: 0 }; cu.uGolR.value = rad / k; cu.uGolF.value.copy(col); }
-  aplasta(side, k = 1) { (this.apl || (this.apl = { L: 0, R: 0 }))[side] = k; }
+  aplasta(side, k = 1) {
+    if (side !== 'L' && side !== 'R') return;
+    const q = Math.min(1.35, k), d = this.rig.arm[side].dF;
+    (this.apl || (this.apl = { L: 0, R: 0 }))[side] = q;
+    // El cuero cede a lo largo del antebrazo y se ensancha un poco por los lados.
+    const a = 1 + .05 * q, b = .15 * q;
+    this.ch.bones['hand' + side].scale.set(a - b * d.x * d.x, a - b * d.y * d.y, a - b * d.z * d.z);
+  }
+  comprime(sd, fuerza, m = this.move) {
+    if (m?.hand === 'h' || m?.libre) return;
+    if (m?.both) { this.aplasta('L', fuerza); this.aplasta('R', fuerza); }
+    else this.aplasta(sd, fuerza);
+  }
   get busy() { return !!this.move; }
   sample(t, out) {
     const c = this.comp; let prev = this.from, pt = 0;
     for (let i = 0; i < c.length; i++) { const [kt, p, e] = c[i]; if (t <= kt) { return lerpPose(out, prev, p, e(clamp((t - pt) / Math.max(kt - pt, 1e-4), 0, 1))); } prev = p; pt = kt; }
     out.set(prev); return out;
   }
-  update(dt) {
+  update(dt, contacto = false) {
     this.time += dt; const T = this.time, P = this.tmp, id = this.idle;
     if (this.move) {
-      this.mt += dt * this.mspeed; this.sample(this.mt, P); if (this.mt < .40) { const q = this.mt / this.mspeed, e = q * Math.exp(-q * 15); for (const [i] of INER) P[i] += this.v0[i] * e; }
+      // El contacto se dibuja en la clave de impacto, incluso si un fotograma lento se la salta.
+      this.mt = contacto && this.move.hit ? this.move.hit : this.mt + dt * this.mspeed;
+      this.sample(this.mt, P); if (this.mt < .40) { const q = this.mt / this.mspeed, e = q * Math.exp(-q * 15); for (const [i] of INER) P[i] += this.v0[i] * e; }
       if (this.mt < this.tb) { // si el golpe sale desde agachado, de lado o de otro golpe, el cuerpo se acomoda en el camino y no de un brinco
         const [t0, , e0] = this.comp[0], d = 1 - ease.io(this.mt / this.tb) - (this.mt < t0 ? 1 - e0(this.mt / t0) : 0); for (const i of TRONCO) P[i] += (this.from[i] - this.stance[i]) * d; }
       if (this.otra >= 0 && this.mt < .18) { const q = ease.io(this.mt / .18); for (let i = this.otra; i < this.otra + 3; i++) P[MAN[i]] = lerp(this.from[MAN[i]], P[MAN[i]], q); } // la mano que no pega regresa con calma
@@ -132,7 +178,10 @@ export class Actor {
     if (this.vy || this.off.y > 0) { this.off.y += this.vy * dt; this.vy -= 9.5 * dt; if (this.off.y <= 0) { this.off.y = 0; this.vy = 0; } } if (this.vz || Math.abs(this.off.z) > .001) { this.off.z += this.vz * dt; this.vz *= Math.exp(-dt * 7); this.off.z *= Math.exp(-dt * 3.2); if (Math.abs(this.vz) < .01) this.vz = 0; }
     // raiz: inclinacion para caidas
     const RP = this.root.position; this.root.rotation.set(P[K.x1] * D, (this.facing > 0 ? 0 : Math.PI) + P[K.root] * D + (this.yaw || 0), P[K.x2] * D, 'YXZ');
-    RP.set(this.base.x + this.off.x + P[K.wx] * this.facing, this.base.y + this.off.y + P[K.x3], this.base.z + this.off.z + P[K.wz] * this.facing);
+    // En la lona la separación del cuerpo respecto al suelo depende de su
+    // talla. El mismo modelo es más pequeño en la esquina del jugador.
+    const escala = this.move?.caida || this.move?.levanta ? this.rig.s * this.rig.k : 1;
+    RP.set(this.base.x + this.off.x + P[K.wx] * this.facing, this.base.y + this.off.y + P[K.x3] * escala, this.base.z + this.off.z + P[K.wz] * this.facing);
     // apuntar el puño a un blanco del mundo; si el brazo no alcanza, el cuerpo se lanza (avanza, se estira y salta)
     const lu = this.lu || (this.lu = new THREE.Vector4(0, 0, 0, 0)), lq = this.lq, B0 = v7.copy(RP), py0 = P[K.py]; this.salto = 0;
     if (lq.lengthSq() > 1e-7) { lq.multiplyScalar(Math.exp(-dt * (this.move && this.move.hand && this.aim && this.mt < this.move.hit ? 4 : 11))); RP.x += lq.x; RP.y += lq.y; RP.z += lq.z; P[K.py] += lq.w; } else lq.set(0, 0, 0, 0); const ad = this.ad || (this.ad = new Float32Array(6)); ad.fill(0);
@@ -150,16 +199,50 @@ export class Actor {
       if (wA > .001 || wL > .001) {
         const p = m.hand, r = this.rig, k = r.k, ks = k * r.s, T = v5.copy(this.aim()); r.torso(P);
         if (p === 'h') { // embestida o mordida: el cuerpo lleva la cabeza hasta el blanco
-          const H = v0.copy(r.wp.head); H.y += .05 * r.s; H.multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP); const d = v6.copy(T).sub(H), G = .17 * ks, fz = clamp(Math.abs(d.z) - G, -.25, .85) * Math.sign(d.z) * wL, h = clamp(d.y / ks, -.34, .22) * wL;
+          const H = v0.copy(r.wp.head).multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP);
+          H.y += (m.golpe ? .12 : .05) * ks;
+          const d = v6.copy(T).sub(H), h = clamp(d.y / ks, m.golpe ? -.59 : -.34, .22) * wL;
+          // En la embestida, frenar con la frente incluso si la guardia se acerca.
+          const frente = (this.facing > 0 ? .084 : .115 - .095 * (this.aim.ex || 0)) * ks;
+          const fz = (m.golpe ? clamp(d.z - this.facing * frente, -.85, .85)
+            : clamp(Math.abs(d.z) - .17 * ks, -.25, .85) * Math.sign(d.z)) * wL;
           RP.z += fz; RP.x += clamp(d.x, -.3, .3) * wL; P[K.py] += h; const s = this.salto = clamp(d.y - .22 * ks, 0, .5) * wL; if (s > .01) { RP.y += s; const u = Math.min(1, s / .25); P[K.lfp] += 40 * u; P[K.rfp] += 50 * u; P[K.rfz] -= .20 * u; P[K.rfy] += .14 * u; P[K.lfy] += .06 * u; }
         } else {
           const sd = p === 'l' ? 'L' : 'R', Sh = r.hombro(sd, P, gG.set(P[K[p + 'x']], P[K[p + 'y']], P[K[p + 'z']]).multiplyScalar(r.s), v0); Sh.multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP);
           const d = v6.copy(T).sub(Sh), L = d.length(), G = (.15 + (m.g || 0)) * ks, al = (r.arm[sd].a + r.arm[sd].b) * k * 1.05; d.multiplyScalar(1 / Math.max(L, 1e-4)); const falta = clamp(L - al * (m.recto ? .96 : 1) - G - (m.lejos || 0) * ks, m.recto ? -.42 : 0, .85) * wL;
           if (falta < 0) { RP.z += d.z * falta; RP.x += d.x * falta * .5; } else if (falta > 0) { RP.x += d.x * falta * .8; RP.z += d.z * falta; const up = d.y * falta; if (up > 0) { const h = Math.min(up / ks, Math.max(0, .03 - P[K.py])); P[K.py] += h; const s = this.salto = Math.min(.42, up - h * ks); RP.y += s; const u = Math.min(1, s / .22); P[K.lfp] += 34 * u; P[K.rfp] += 46 * u; P[K.rfz] -= .14 * u; P[K.rfy] += .10 * u; } else P[K.py] += up / ks * .7; }
           if (wA > .001) {
+            // Si el blanco queda más cerca que el brazo plegado, hacer sitio antes
+            // de girar el codo. Es especialmente visible al sujetar la calabaza.
+            if (m.golpe && !m.both) {
+              const brazo = r.arm[sd], cal = r.cal && m.g && P[K.cal] > .5;
+              const tope = Math.abs(brazo.a - brazo.b - (cal ? r.cal.mango : r.pu * r.s)) + .12 * r.s;
+              const dz = (T.z - Sh.z) * this.facing;
+              const radio = Math.sqrt(Math.max(0, (tope * k) ** 2 - (T.x - Sh.x) ** 2 - (T.y - Sh.y) ** 2));
+              const margen = cal ? .11 * k : .055 * ks;
+              RP.z -= this.facing * clamp(radio + margen - dz, 0, .42) * wL * ease.io(Math.min(1, radio / (.10 * ks)));
+            }
             for (let i = 0; i < 6; i++) ad[i] = -P[MAN[i]]; // lo que mueve la punteria: si otro movimiento la interrumpe, sale desde donde se ve el puño
             const q = v0.copy(T).addScaledVector(d, -G).sub(RP); q.applyQuaternion(iq.copy(this.root.quaternion).invert()).multiplyScalar(1 / ks);
-            const ex = this.aim.ex || 0; if (ex > .01) q.lerp(gB.copy(this.aim.c).sub(RP).applyQuaternion(iq).multiplyScalar(1 / ks).sub(gW.copy(r.puno[sd]).sub(r.wp['hand' + sd]).multiplyScalar(1 / r.s)), ex);
+            const ex = this.aim.ex || 0;
+            if (m.golpe) {
+              // Apuntar con la parte que golpea. El codo se resuelve después con su
+              // rotación de este cuadro, incluso en el revés y los golpes a dos manos.
+              const centro = gB.copy(T);
+              if (this.facing > 0 && ex > .01) centro.copy(this.aim.c);
+              else centro.z -= this.facing * (.055 * ks) * (1 - ex);
+              const cal = r.cal && m.g && P[K.cal] > .5;
+              if (cal) centro.z -= this.facing * .05 * k;
+              centro.sub(RP).applyQuaternion(iq).multiplyScalar(1 / k);
+              r.apunta(sd, centro, q, wA, cal && sd === 'L');
+              if (m.both) r.apunta(sd === 'L' ? 'R' : 'L', centro, q, wA, cal && sd === 'R');
+            } else if (ex > .01) {
+              // El antebrazo gira mucho en un gancho. Resolver la muñeca para el codo actual
+              // evita reutilizar la dirección del fotograma anterior al chocar los guantes.
+              const G = gB.copy(this.aim.c).sub(RP).applyQuaternion(iq).multiplyScalar(1 / k);
+              r.muneca(sd, P, G, r.polo[sd], gW);
+              q.lerp(gW.multiplyScalar(1 / r.s), ex);
+            }
             const g = m.both ? (m.junto ? .13 : m.cruz ? -.16 : .22) * (p === 'l' ? .5 : -.5) : 0, o = p === 'l' ? 'r' : 'l'; P[K[p + 'x']] = lerp(P[K[p + 'x']], q.x + g, wA); P[K[p + 'y']] = lerp(P[K[p + 'y']], q.y, wA); P[K[p + 'z']] = lerp(P[K[p + 'z']], q.z, wA);
             if (m.both) { P[K[o + 'x']] = lerp(P[K[o + 'x']], q.x - g, wA); P[K[o + 'y']] = lerp(P[K[o + 'y']], q.y + (m.cruz ? .07 : 0), wA); P[K[o + 'z']] = lerp(P[K[o + 'z']], q.z, wA); }
             for (let i = 0; i < 6; i++) ad[i] += P[MAN[i]];
@@ -172,14 +255,19 @@ export class Actor {
   }
   extras(dt, P) {
     const g = this.gol, cu = this.ch.cu; if (g) { g.t += dt; const e = Math.exp(-g.t * 11); cu.uGolP.value.copy(this.root.worldToLocal(g.b.localToWorld(v5.copy(g.p)))); cu.uGolD.value.copy(g.d); cu.uGolA.value = g.a * e * Math.cos(g.t * 40); cu.uGolF.value.multiplyScalar(Math.exp(-dt * 26)); if (e < .01) { cu.uGolA.value = 0; cu.uGolP.value.y = -9; this.gol = null; } }
-    if (this.apl) for (const s of ['L', 'R']) { const q = this.apl[s]; if (q > .004) { this.ch.bones['hand' + s].scale.setScalar(1 + .15 * q); this.apl[s] = q * Math.exp(-dt * 13); } else if (q) { this.ch.bones['hand' + s].scale.setScalar(1); this.apl[s] = 0; } }
+    if (this.apl) for (const s of ['L', 'R']) { const q = this.apl[s]; if (q) this.aplasta(s, q > .004 ? q * Math.exp(-dt * 18) : 0); }
     const h = this.world('head', v1), v = v2.copy(h).sub(this.pv).multiplyScalar(1 / Math.max(dt, .008)); if (this.pv.lengthSq() === 0) v.set(0, 0, 0); this.pv.copy(h);
     // el pelo se retrasa respecto al movimiento
     v.clampLength(0, 5); const loc = v3.copy(v).applyAxisAngle(UP, -this.root.rotation.y); const k = 1 - Math.exp(-dt * 9); this.wind.lerp(v4.set(-loc.x * .010, -loc.y * .006 - .004 * Math.sin(this.time * 2.2), -loc.z * .010), k); this.ch.cu.uWind.value.copy(this.wind);
     const chain = (arr, st, da, gain, bias) => { for (let i = 0; i < arr.length; i++) { const c = arr[i], s = Math.min(dt, .033), g = gain * (.5 + .35 * i); c.vx += (-st * c.ax - da * c.vx + loc.z * g) * s; c.vz += (-st * (c.az - bias) - da * c.vz - loc.x * g) * s; c.ax = clamp(c.ax + c.vx * s, -1.1, 1.1); c.az = clamp(c.az + c.vz * s, -1.1, 1.1); c.b.rotation.set(c.ax, 0, c.az); } };
     if (this.lure) chain(this.lure, 60, 4.2, 9, this.lureBias * .28 + .05 * Math.sin(this.time * 1.7));
     if (this.hair) chain(this.hair, 46, 6, -7, .02 * Math.sin(this.time * 1.3));
-    if (this.ch.meshes.alaL) { this.wings += (this.wingT - this.wings) * (1 - Math.exp(-dt * 9)); const w = clamp(this.wings + .05 * Math.sin(this.time * 2.4) * (.3 + this.wings), 0, 1.15); for (const n of ['alaL', 'alaR']) this.ch.meshes[n].morphTargetInfluences[0] = w; }
+    if (this.ch.meshes.alaL) {
+      // El impulso abre las alas de Vesperia. Si la interrumpen, se pliegan con ella.
+      const m = this.move, golpe = m?.golpe, fuerte = golpe === 'upper' || golpe === 'gancho';
+      const aleteo = fuerte ? clamp(1 + (this.mt - m.hit) / .27, 0, 1) * clamp(1 - (this.mt - m.hit - .11) / .25, 0, 1) : 0;
+      const freno = m?.alas ? m.alas * Math.sin(Math.PI * clamp(this.mt / this.mdur, 0, 1)) : 0;
+      this.wings += (Math.max(this.wingT, aleteo, freno) - this.wings) * (1 - Math.exp(-dt * 11)); const w = clamp(this.wings + .05 * Math.sin(this.time * 2.4) * (.3 + this.wings), 0, 1.15); for (const n of ['alaL', 'alaR']) this.ch.meshes[n].morphTargetInfluences[0] = w; }
     for (const r of this.ribbons) r.update(dt, this); if (this.jin) this.jin.update(dt);
   }
   world(bone, out = new THREE.Vector3()) { return out.setFromMatrixPosition(this.ch.bones[bone].matrixWorld); }

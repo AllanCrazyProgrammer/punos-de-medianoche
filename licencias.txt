@@ -1,6 +1,8 @@
 Puños de Medianoche: personajes, arenas, animaciones, sonido y código hechos para este juego.
 Música (assets/musica): generada con Suno, plan Pro, en diciembre de 2026, para este juego.
 Efectos (assets/efectos.mp3): voces, público y caballo generados con Suno, plan Pro, en diciembre de 2026; golpes, caídas y campana hechos por computadora con taller/efectos.py.
+Combate (assets/combate.mp3) incluye voces de criaturas, cuero, lona, pasos, vendas, ambiente y efectos propios de cada luchador generados con Sound. La mezcla de taller/combate.py también utiliza recortes de los impactos y de la voz de Vesperia de assets/efectos.mp3.
+Ring (assets/ring.mp3) incluye locución en inglés y materiales de impacto generados con Sound para este juego. La mezcla de taller/ring.py incorpora también efectos del banco de combate.
 
 Piezas de terceros
 - three.js 0.169 (lib/three.module.min.js): licencia MIT, (c) three.js authors.
