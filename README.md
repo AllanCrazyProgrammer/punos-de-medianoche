@@ -110,6 +110,14 @@ Los pasos laterales y las agachadas de `js/defensas.js` conservan los mismos con
 | Maestro Umbra | Se agrieta la máscara y se inclina en una reverencia | Máscara resquebrajada |
 | Tizón | Busca a tientas la calabaza que rueda por la lona | Corteza hueca y brasas |
 
+### Victoria de Vukán
+
+En **Ensayar nocaut**, selecciona a Vukán, gana con un golpe y deja abierto el marcador. El lobo baja los guantes, toma aire, levanta el hocico y aúlla durante casi cinco segundos. Después sostiene la mirada hasta que cambies de pantalla. También lo hace cuando gana el rival y al completar la cartelera.
+
+`js/vukan.js` define las poses, el movimiento de cámara y la orientación de cada ojo. El audio empieza con una inhalación a los 1,59 segundos del corte al ganador. `js/audio.js` carga `assets/vukan-aullido.mp3` cuando aparece el lobo y atenúa la música y las campanadas de los retos mientras suena. El control de efectos regula la voz de Vukán. El locutor tiene su propio volumen.
+
+Para rehacer el audio desde la raíz, usa `python3 taller/aullido.py /ruta/a/aullido.wav` con la toma original de Sound, el banco de combate del proyecto, NumPy y FFmpeg. Para jugar basta el MP3 incluido.
+
 ### Golpes y sonido
 
 En `js/golpes.js` cada luchador tiene cuatro golpes básicos. El rival anuncia la misma acción con una preparación más larga. `js/actor.js` y `js/rig.js` ajustan la postura al blanco en el instante de contacto. El juego espera a que el golpe llegue para resolver el daño o el bloqueo. Las reacciones se definen en `js/moves.js`.
@@ -129,6 +137,8 @@ El juego carga tres bancos de efectos en paralelo. `assets/efectos.mp3` contiene
 `assets/ring.mp3` añade dos impactos por personaje y las 26 intervenciones del locutor en inglés. Presenta a los luchadores, anuncia los asaltos, da la salida, cuenta las caídas y proclama el resultado. En **Ajustes → Locutor (inglés)** puedes cambiar su volumen sin tocar los efectos ni la música.
 
 Los índices `js/efectos.js`, `js/combate.js` y `js/ring.js` contienen los recortes. `js/audio.js` combina el sonido de la mano que golpea con el material de quien recibe el impacto. Alterna las tomas, amortigua los bloqueos y baja el ambiente mientras habla el locutor. Si falta un banco, los demás siguen disponibles. Los golpes básicos también tienen un sonido sintetizado de respaldo.
+
+El sonido del guante y el del rival arrancan en el cuadro de contacto y pasan directamente al limitador. La reverberación, las voces y el público conservan su propia mezcla. El juego usa la latencia de salida que informa el navegador para anticipar el aire del movimiento. Si el rival esquiva, solo se oye el movimiento.
 
 La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
 
@@ -156,7 +166,9 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
 | `efectos.py` | Recortes del banco original y sonido de respaldo si faltan los archivos |
 | `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
+| `sincronia.py` | Comprueba la sincronía de las 42 parejas a 44,1 y 48 kHz y el sonido de respaldo si faltan archivos. Mide la mezcla de Web Audio antes de la salida al dispositivo |
 | `lona.py` | Esquivas ante golpes reales, caídas por golpes, técnicas y poderes, reacción de las cuerdas, cuenta y recuperación de los siete luchadores |
+| `victoria.py` | Victoria de Vukán por nocaut y decisión en ambos lados, mirada, campeonato, audio, salida anticipada y silencio |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
@@ -179,7 +191,21 @@ python3 mon2json.py tizon   # malla para el juego
 python3 pesos.py            # barra de carga
 ```
 
-Los otros son `momia.py`, `galvano.py`, `farol.py`, `vesperia.py`, `umbra.py`, `caballo.py` y `wolf.py`, que hace al lobo.
+Los otros son `momia.py`, `galvano.py`, `farol.py`, `vesperia.py`, `umbra.py`, `caballo.py` y `wolf.py`. Este último crea la base de Vukán.
+
+Para volver a esculpir a Vukán, ejecuta estos pasos desde `taller/modelos` con Blender 5.2. En macOS, el ejecutable suele estar en `/Applications/Blender.app/Contents/MacOS/Blender`.
+
+```bash
+python3 wolf.py
+blender -b --factory-startup --python-exit-code 1 -P vukan.py -- --blend ../salida/Vukan.blend
+python3 dano.py lobo
+python3 pesos.py
+cd ../pruebas
+python3 caras.py lobo
+python3 gestos.py lobo
+```
+
+`vukan.py` ensancha el cuerpo, retoca la cabeza y los ojos, modela la crin y añade la hebilla. Conserva los 25 huesos de combate. Escribe directamente el JSON del juego y puede guardar el modelo en reposo con `--blend`. Con `--base` puedes usar una carpeta con el `lobo.mon` o `lobo.json` anterior al rediseño y las tres texturas de color originales del cuerpo, la cabeza y la mandíbula. El script detecta si ya se aplicó la escultura.
 
 Una arena se dibuja con Blender (nombre, modos, escala y muestras) y luego se le pone la niebla:
 

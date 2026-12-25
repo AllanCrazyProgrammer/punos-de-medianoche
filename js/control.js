@@ -27,7 +27,8 @@ export class Control {
   get menu() { return [...this.pant.querySelectorAll(RAIZ)].filter(b => b.getClientRects().length); }
 
   // ---- lectura, una vez por cuadro
-  lee(dt) {
+  lee() {
+    const dt = this.game.t - (this.t0 || 0); this.t0 = this.game.t;
     const L = this.todos(), n = {}; let quien = null, sx = 0, sy = 0, ry = 0;
     for (const g of L) {
       let algo = 0; const pon = i => { n[i] = algo = 1; }; g.buttons.forEach((b, i) => { if (b.pressed || b.value > .4) pon(i); }); const x = g.axes[0] || 0, y = g.axes[1] || 0; if (Math.hypot(x, y) > Math.hypot(sx, sy)) { sx = x; sy = y; if (Math.hypot(x, y) > .55) algo = 1; }
