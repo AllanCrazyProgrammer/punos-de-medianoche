@@ -42,10 +42,11 @@ export class Rig {
     }
     this.wq = {}; for (const n in b) this.wq[n] = new THREE.Quaternion(); this.wp = {}; for (const n in b) this.wp[n] = V();
     this.pu = .115; this.pel = b.pelvis.position.clone(); this.extra = {}; this.hand = { L: V(), R: V() }; this.headPos = V(); this.chestPos = V(); this.sq = { L: 1, R: 1 };
+    this.punta = { L: { d: V(), largo: 0 }, R: { d: V(), largo: 0 } };
     // codos: hacia donde apuntan cuando la guardia los manda (w cuanto) y donde quedaron en el cuadro anterior
     this.codo = { L: { v: V(0, -1, 0), w: 0 }, R: { v: V(0, -1, 0), w: 0 } }; this.polo = { L: V(), R: V() };
     // cabeza suelta: d del hueso al centro; v cuanto va volando, vp y vq donde anda (en espacio del personaje)
-    const cb = ch.meta && ch.meta.calabaza; this.cal = cb ? { r: cb.r, d: V(...cb.c).sub(b.head.userData.h), x: V(), q: new THREE.Quaternion(), v: 0, vp: V(), vq: new THREE.Quaternion() } : null;
+    const cb = ch.meta && ch.meta.calabaza; this.cal = cb ? { r: cb.r, mango: .335, d: V(...cb.c).sub(b.head.userData.h), x: V(), q: new THREE.Quaternion(), v: 0, vp: V(), vq: new THREE.Quaternion() } : null;
   }
   // fija rotacion mundial (en espacio del personaje) y actualiza posicion mundial
   setW(n, q, parent) { this.wq[n].copy(q); const b = this.b[n]; if (parent) { b.quaternion.copy(q1.copy(this.wq[parent]).invert()).multiply(q); this.wp[n].copy(b.position).applyQuaternion(this.wq[parent]).add(this.wp[parent]); } else { b.quaternion.copy(q); this.wp[n].copy(b.position); } }
@@ -74,7 +75,7 @@ export class Rig {
     const c = this.cal, s = this.s, b = this.b, W = this.wp.handL, E = this.wp.farmL, u = P[K.cue], X = c.x, Q = c.q.copy(this._H), f = v1.copy(W).sub(E).normalize(), al = THREE.MathUtils.smoothstep(f.y, .45, .80), k = Math.max(P[K.cal], al * (1 - u));   // con el brazo en alto la levanta como trofeo
     X.copy(E).lerp(W, .86); v2.set(0, 1, 0).addScaledVector(f, -f.y).normalize(); X.addScaledVector(v2, .150); v3.copy(this.wp.spine3).sub(X); v3.y = 0; X.addScaledVector(v3.normalize(), -.012); q1.setFromAxisAngle(v4.set(0, 0, 1), 7 * D); Q.multiply(q1);
     if (k > .001) { // en el puño mira hacia donde va el golpe
-      const d = v2.copy(this.arm.L.dF).applyQuaternion(this.wq.handL).normalize(); v3.copy(W).addScaledVector(d, .335 + (.05 + .0017 * Math.max(0, P[K.jaw])) * al); const up = v4.set(0, 1, 0); if (Math.abs(d.y) > .75) up.set(0, .25, -1).applyQuaternion(this.wq.spine3); v5.crossVectors(up, d).normalize(); v6.crossVectors(d, v5); m1.makeBasis(v5, v6, d); q2.setFromRotationMatrix(m1); q3.copy(this._H).slerp(q2, .62 * (1 - .82 * al)); X.lerp(v3, k); Q.slerp(q3, k); }
+      const d = v2.copy(this.arm.L.dF).applyQuaternion(this.wq.handL).normalize(); v3.copy(W).addScaledVector(d, c.mango + (.05 + .0017 * Math.max(0, P[K.jaw])) * al * (1 - P[K.cal])); const up = v4.set(0, 1, 0); if (Math.abs(d.y) > .75) up.set(0, .25, -1).applyQuaternion(this.wq.spine3); v5.crossVectors(up, d).normalize(); v6.crossVectors(d, v5); m1.makeBasis(v5, v6, d); q2.setFromRotationMatrix(m1); q3.copy(this._H).slerp(q2, .62 * (1 - .82 * al)); X.lerp(v3, k); Q.slerp(q3, k); }
     if (u > .001) { v3.copy(b.head.userData.p0).applyQuaternion(this.wq.neck).add(this.wp.neck).add(v4.copy(c.d).applyQuaternion(this._H)); X.lerp(v3, u); X.z += Math.sin(Math.min(1, u) * Math.PI) * .07 * s; Q.slerp(this._H, u); }
     if (P[K.cgi]) { q1.setFromAxisAngle(v4.set(0, 1, 0), P[K.cgi] * D); Q.multiply(q1); }
     if (c.v > 0) { X.lerp(c.vp, c.v); Q.slerp(c.vq, c.v); }
@@ -92,12 +93,24 @@ export class Rig {
       const Sh = this.hombro(sd, P, out, v2), dir = v3.copy(out).sub(Sh), L = THREE.MathUtils.clamp(dir.length(), Math.abs(a - b) + .08 * s, (a + b) * .992); dir.normalize(); const po = v4.copy(polo).addScaledVector(dir, -polo.dot(dir)).normalize(), x = (a * a - b * b + L * L) / (2 * L), h = Math.sqrt(Math.max(a * a - x * x, 0));
       const E = v5.copy(Sh).addScaledVector(dir, x).addScaledVector(po, h), W = v6.copy(Sh).addScaledVector(dir, L); out.copy(G).addScaledVector(W.sub(E).normalize(), -this.pu * s); } return out;
   }
+  // Resolver los dos huesos hasta el centro del guante o la calabaza.
+  // El tramo rígido acompaña al antebrazo y conserva su longitud al estirar.
+  apunta(sd, destino, muneca, peso, calabaza) {
+    const p = this.punta[sd];
+    p.largo = peso * (calabaza ? this.cal.mango : this.pu * this.s);
+    p.d.copy(destino).addScaledVector(muneca, -this.s).multiplyScalar(peso);
+  }
   limb(sd, P, dt) {
     const l = sd === 'L', m = l ? 1 : -1, s = this.s, A = this.arm[sd], b = this.b, p = l ? 'l' : 'r', g = k => P[K[p + k]];
     const tgt = v1.set(g('x') * s, g('y') * s, g('z') * s);
     const cl = 'clav' + sd, Sh = this.hombro(sd, P, tgt, v2);
-    const dir = v3.copy(tgt).sub(Sh); let L = dir.length(); dir.multiplyScalar(1 / Math.max(L, 1e-5)); let a = A.a, bb = A.b, k = 1; const mx = (a + bb) * .992, mn = Math.abs(a - bb) + .08 * s;
-    if (L > mx) { k = Math.min(L / mx, 1.22); L = Math.min(L, mx * k); a *= k; bb *= k; } if (L < mn) L = mn; this.sq[sd] = k;
+    const punta = this.punta[sd], extra = punta.largo;
+    if (extra) { tgt.add(punta.d); punta.largo = 0; }
+    const dir = v3.copy(tgt).sub(Sh); let L = dir.length(); dir.multiplyScalar(1 / Math.max(L, 1e-5));
+    const mx = (A.a + A.b) * .992, k = THREE.MathUtils.clamp((L - extra) / mx, 1, 1.22);
+    const a = A.a * k, bb = A.b * k + extra;
+    L = THREE.MathUtils.clamp(L, Math.abs(a - bb) + .08 * s, mx * k + extra);
+    this.sq[sd] = k;
     b['farm' + sd].position.copy(A.fp).multiplyScalar(k); b['hand' + sd].position.copy(A.hp).multiplyScalar(k);
     // polo del codo: 0 abajo, 90 afuera
     const e = g('e') * D, pole = v4.set(m * Math.sin(e), -Math.cos(e), -.28).applyAxisAngle(v9.set(0, 1, 0), (P[K.pyaw] + P[K.syaw] * .6) * D); const cd = this.codo[sd]; if (cd.w > .001) pole.normalize().lerp(v9.copy(cd.v).normalize(), cd.w); pole.addScaledVector(dir, -pole.dot(dir)); if (pole.lengthSq() < 1e-4) pole.set(m, 0, 0).addScaledVector(dir, -m * dir.x); pole.normalize();

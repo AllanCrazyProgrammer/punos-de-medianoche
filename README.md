@@ -33,6 +33,16 @@ También funciona con control. En el celular se escoge entre botones y solo gest
 
 **Si va lento.** Con los gráficos en Auto, el juego mide cada cuadro y baja la calidad hasta que alcanza, también en los menús, y lo recuerda para la próxima vez. Para revisar un aparato abre la página con `?fps` al final de la dirección: abajo salen los cuadros por segundo, la calidad en uso y el chip de video.
 
+### Ensayo de golpes
+
+Abre [el ensayo local](http://localhost:8000/taller/vistas/elenco.html) con el servidor en marcha. Toca los retratos para elegir a los dos luchadores. La flecha doble intercambia sus puestos.
+
+- **Practicar golpes** deja al rival sin guardia. Empiezas con la furia llena y puedes repetir los golpes sin límite de tiempo.
+- **Ensayar nocaut** presenta a la pareja con el locutor en inglés. Al oír «Fight!», pulsa **K** o **I** para derribar al rival de un golpe. La primera caída decide el combate.
+- **Contra la máquina** abre una pelea con defensa, esquivas, contraataques y cuenta en la lona.
+
+Puedes probar los siete personajes sin música. El ensayo funciona sin entrar en la sala en línea y sin leer ni guardar el avance de la campaña. Pulsa **Cambiar pareja** para volver al selector.
+
 ## Jugar en Android
 
 El APK está en [la última versión publicada](https://github.com/AllanCrazyProgrammer/punos-de-medianoche/releases/latest). Se instala una vez: al abrirse busca cambios y baja solo los archivos distintos. Sin internet abre la última versión que tenga. Necesita Android 7 o más nuevo.
@@ -75,7 +85,43 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los dem
 | `taller/web/` | El programa que arma la página web, su ícono y la imagen que sale al compartir el enlace |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
 
-Las voces de los monstruos, el público, el caballo, los golpes, las caídas y la campana están juntos en `assets/efectos.mp3`; `js/efectos.js` dice dónde empieza cada uno y el juego escoge una variante al azar. Los demás efectos (rayos, agua, fuego, menús) se sintetizan en `js/audio.js`, igual que los grabados si el archivo no carga. La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
+### Esquivas y nocauts
+
+Los pasos laterales y las agachadas de `js/defensas.js` conservan los mismos controles para todo el elenco. Cuando el rival esquiva, el guante sigue hacia donde estaba antes de moverse. Un golpe a destiempo puede encontrarlo de regreso. Al recibir un impacto, el cuello, la cadera y los brazos reaccionan según el lado, la fuerza, la altura y el peso del luchador.
+
+`js/lona.js` sincroniza el movimiento del esqueleto con la caída, el ruido de la lona y la vibración de las cuerdas. Para incorporarte durante la cuenta, pulsa repetidamente cualquier botón o toca la pantalla. En una pelea normal el árbitro cuenta hasta diez. Algunos retos terminan con la primera caída.
+
+| Luchador | Caída | Sonido al recibir un golpe |
+|---|---|---|
+| Vukán | Cae de rodillas, intenta alzarse y aúlla | Cuero y pelaje |
+| Neferkal | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
+| Galvano | Dos sacudidas, caída en bloque y una última descarga | Metal y arco eléctrico |
+| Farol | La luz parpadea, se apaga y da dos coletazos | Agua y escamas |
+| Vesperia | Intenta levantar el vuelo y pliega las alas al caer | Membrana y aleteo |
+| Maestro Umbra | Se agrieta la máscara y se inclina en una reverencia | Máscara resquebrajada |
+| Tizón | Busca a tientas la calabaza que rueda por la lona | Corteza hueca y brasas |
+
+### Golpes y sonido
+
+En `js/golpes.js` cada luchador tiene cuatro golpes básicos. El rival anuncia la misma acción con una preparación más larga. `js/actor.js` y `js/rig.js` ajustan la postura al blanco en el instante de contacto. El juego espera a que el golpe llegue para resolver el daño o el bloqueo. Las reacciones se definen en `js/moves.js`.
+
+| Luchador | Movimiento | Sonido |
+|---|---|---|
+| Vukán | Zarpazos desde una postura baja | Garras y gruñidos |
+| Neferkal | Latigazo de vendas y empujón con ambas manos | Lino que se tensa y cruje |
+| Galvano | Retroceso del pistón y ascenso a dos manos | Metal pesado y descargas |
+| Farol | Vuelta con la aleta, embestida frontal y salto | Gotas, aletazos y oleaje |
+| Vesperia | Estocada, revés y vuelo | Cortes de garra y batir de alas |
+| Maestro Umbra | Batuta, barrido de brazo y reverencia | Máscara y aire aspirado |
+| Tizón | Calabaza a la izquierda y herradura a la derecha | Golpe hueco o metálico. En furia usa dos herraduras |
+
+El juego carga tres bancos de efectos en paralelo. `assets/efectos.mp3` contiene las voces originales, el público, el caballo, la campana y los golpes de respaldo. `assets/combate.mp3` añade cuero, bloqueos, caídas, pasos, el ambiente de la cripta y las voces de esfuerzo, dolor, respiración y nocaut de los siete luchadores. Vesperia conserva su voz original con recortes específicos para cada acción.
+
+`assets/ring.mp3` añade dos impactos por personaje y las 26 intervenciones del locutor en inglés. Presenta a los luchadores, anuncia los asaltos, da la salida, cuenta las caídas y proclama el resultado. En **Ajustes → Locutor (inglés)** puedes cambiar su volumen sin tocar los efectos ni la música.
+
+Los índices `js/efectos.js`, `js/combate.js` y `js/ring.js` contienen los recortes. `js/audio.js` combina el sonido de la mano que golpea con el material de quien recibe el impacto. Alterna las tomas, amortigua los bloqueos y baja el ambiente mientras habla el locutor. Si falta un banco, los demás siguen disponibles. Los golpes básicos también tienen un sonido sintetizado de respaldo.
+
+La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
 
 ## Pruebas
 
@@ -98,7 +144,11 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `en_linea.py` | Buscar rival, unirse, pelear y perder la señal, con el servidor corriendo en la computadora |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
-| `efectos.py` | Que cada voz y cada golpe grabado cargue, suene y no se encime con el vecino |
+| `efectos.py` | Recortes del banco original y sonido de respaldo si faltan los archivos |
+| `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
+| `lona.py` | Esquivas ante golpes reales, caídas por golpes, técnicas y poderes, reacción de las cuerdas, cuenta y recuperación de los siete luchadores |
+| `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
+| `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
 | `lento.py` | Que la calidad automática baje en celulares lentos y no toque a los que van bien |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
@@ -148,6 +198,19 @@ Se editan los cortes de `VOCES` o las recetas de los golpes en `taller/efectos.p
 ```bash
 python3 taller/efectos.py carpeta_con_los_wav
 ```
+
+Para reconstruir el banco de combate, `taller/combate.py` usa los impactos y la voz de Vesperia de `assets/efectos.mp3` junto con las tomas de Sound. Requiere NumPy y FFmpeg con libmp3lame. Los WAV originales se guardan fuera del repositorio.
+
+- En `fuentes-combate` van `cuero.wav`, `ring.wav`, `aire.wav`, `lobo.wav`, `bestia.wav`, `momia.wav`, `nocaut.wav` y `cripta.wav`.
+- En `fuentes-elenco` van `voz-galvano.wav`, `voz-farol.wav`, `voz-umbra.wav`, `voz-tizon.wav`, `fx-galvano.wav`, `fx-arco.wav`, `fx-farol.wav`, `fx-vesperia.wav`, `fx-corte.wav`, `fx-umbra.wav` y `fx-tizon.wav`.
+- En `fuentes-locutor` van `locutor.wav`, `contacto.wav` y `texturas.wav`. El segundo comando reutiliza también el banco que genera el primero.
+
+```bash
+python3 taller/combate.py fuentes-combate fuentes-elenco
+python3 taller/ring.py fuentes-locutor
+```
+
+Cada programa genera el MP3 y su índice juntos en `assets/` y `js/`. Los WAV y las herramientas de mezcla solo hacen falta para reconstruir los bancos.
 
 ## Agregar un monstruo
 

@@ -50,7 +50,9 @@ export function makeFurTexture(n = 256, cells = 30) {
 }
 
 const VCOL_V = '#include <common>\nattribute vec4 vcol; varying vec4 vC;';
-const srgbFn = 'vec3 s2l(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}';
+// En los bordes con MSAA el color interpolado puede salir del intervalo de los
+// vértices. Una base negativa en pow deja puntos negros bajo la llama de Tizón.
+const srgbFn = 'vec3 s2l(vec3 c){c=clamp(c,0.,1.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}';
 
 // Efectos comunes a todas las piezas de un monstruo: destello al ser golpeado, borde de luz, disolucion
 export function charUniforms() {
