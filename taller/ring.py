@@ -10,7 +10,7 @@ from ast import literal_eval
 import sys
 import numpy as np
 
-from combate import RAIZ, SR, banco, corta, exporta, lee, mezcla, nivel
+from combate import RAIZ, SR, alinea, banco, corta, exporta, lee, mezcla, nivel
 
 
 # Pausas de edición, en segundos. El juego coloca cada palabra en su evento.
@@ -25,15 +25,16 @@ LLAMADAS = {
 CUENTA = [(20.56, 21.09), (21.55, 22.09), (22.49, 23.08), (23.52, 24.11),
           (24.55, 25.14), (25.45, 26.12), (26.45, 27.10), (27.50, 28.04),
           (28.41, 29.16), (29.51, 30.10)]
-# Base seca, material y cola. El primer golpe tiene más ataque y el segundo más resonancia.
+# Cada toma indica el intervalo fuente en segundos y el adelanto en ms.
+# Las dos variantes comparten el ataque y se distinguen por la resonancia.
 OBJETOS = {
-    'lobo':     ((.090, .52), (.120, .55), 'barrido'),
-    'momia':    ((3.071, 3.54), (3.175, 3.86), 'venda'),
-    'galvano':  ((6.059, 6.51), (6.077, 6.71), 'arco'),
-    'farol':    ((9.049, 9.46), (9.081, 9.8), 'gota'),
-    'vesperia': ((12.049, 12.51), (12.178, 12.76), 'ala'),
-    'umbra':    ((15.05, 15.49), (15.147, 15.71), 'mascara'),
-    'tizon':    ((18.05, 18.52), (18.087, 18.44), 'chispa'),
+    'lobo':     ((.090, .52, 63), (.120, .55, 56), 'barrido'),
+    'momia':    ((3.071, 3.54, 9), (3.175, 3.86, 11), 'venda'),
+    'galvano':  ((6.059, 6.51, 7), (6.077, 6.71, 9), 'arco'),
+    'farol':    ((9.049, 9.46, 11), (9.081, 9.8, 15), 'gota'),
+    'vesperia': ((12.049, 12.51, 17), (12.178, 12.76, 12), 'ala'),
+    'umbra':    ((15.05, 15.49, 12), (15.147, 15.71, 36), 'mascara'),
+    'tizon':    ((18.05, 18.52, 13), (18.087, 18.44, 9), 'chispa'),
 }
 
 
@@ -54,15 +55,26 @@ def monta(carpeta):
 
     anterior = lee(RAIZ / 'assets/combate.mp3')
     mapa = literal_eval((RAIZ / 'js/combate.js').read_text().split('= ', 1)[1].strip().rstrip(';'))
+
+    def impacto(wav, corte, rms):
+        a, b, ms = corte
+        x = alinea(corta(wav, a, b), ms)
+        # Dejar el timbre del contacto y suavizar los rebotes de la toma.
+        x *= np.interp(np.arange(len(x)) / SR, [0, .012, .041], [1, 1, .52])
+        return nivel(x, rms)
+
     for id_, (tramo, color, cola) in OBJETOS.items():
-        golpe = nivel(corta(seco, *tramo), .22)
-        objeto = nivel(corta(material, *color), .24)
+        golpe = impacto(seco, tramo, .22)
+        objeto = impacto(material, color, .24)
         for i in (0, 1):
             a, d = mapa[cola][i % len(mapa[cola])]
             fondo = nivel(corta(anterior, a, a + d), .14)
-            x = mezcla((0, golpe, .86 if i else 1.14), (.006 if i else .018, objeto, 1 if i else .73),
+            x = mezcla((0, golpe, .86 if i else 1.14), (0 if i else .002, objeto, 1 if i else .73),
                        (.032 if i else .052, fondo, .90 if id_ == 'vesperia' else .40))
-            agrega('recibe-' + id_, x, .245, .068)
+            # El antiguo margen de 6/18 ms pasa al final. Así siguen siendo
+            # válidos los mismos índices si el navegador conserva un MP3 en caché.
+            largo = len(objeto) + round((.006 if i else .018) * SR)
+            agrega('recibe-' + id_, np.pad(x, (0, max(0, largo - len(x)))), .245, .068)
     exporta('ring', partes, indice)
 
 

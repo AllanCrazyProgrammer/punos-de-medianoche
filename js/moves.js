@@ -1,6 +1,7 @@
 // Biblioteca de movimientos. Tiempos en segundos; coordenadas de manos en metros para un cuerpo de 2.05 m
 import { mirrorMove } from './actor.js';
 import { defensas } from './defensas.js';
+import { victoriaVukan } from './vukan.js';
 const L = {};
 export const def = (n, m) => { L[n] = m; };
 export const both = (n, m) => { L[n + 'I'] = { ...m, side: -1 }; L[n + 'D'] = mirrorMove(m); L[n + 'D'].side = 1; };   // I = izquierda, D = derecha
@@ -163,6 +164,7 @@ def('levanta', { still: 1, free: 0, keys: [
 const kn = { py: -.70, spit: 44, ppit: 18, hpit: 38, lx: .34, ly: .52, lz: .46, rx: -.34, ry: .50, rz: .42, le: 10, re: 10, lfz: .05, lfp: 45, rfz: -.42, rfp: 48, lfx: .20, rfx: -.22, jaw: 10 };
 def('caeJ', { hold: 1, still: 1, keys: [[.10, { hpit: -36, spit: -16, pz: -.12, lx: .5, ly: 1.5, lz: .3, rx: -.5, ry: 1.4, rz: .3, jaw: 26 }, 'snap'], [.42, { ...kn, py: -.60, spit: 20, hpit: 10 }, 'in'], [.62, kn, 'out'], [1.0, { ...kn, py: -.80, spit: 62, hpit: 52, ly: .30, ry: .28 }, 'io'], [60, { ...kn, py: -.80, spit: 62, hpit: 52, ly: .30, ry: .28 }, 'lin']] });
 def('levantaJ', { still: 1, keys: [[.35, { ...kn, spit: 34, hpit: 10 }, 'io'], [.75, { py: -.34, spit: 26, hpit: 4 }, 'io'], [1.0, {}, 'io']] });
+def('lobo_victoria', victoriaVukan);
 def('victoria', { hold: 1, still: 1, keys: [
   [.35, { py: -.26, spit: 26, hpit: 16, lx: .24, ly: 1.12, lz: .36, rx: -.24, ry: 1.12, rz: .36 }, 'io'],
   [.75, { py: .0, spit: -14, hpit: -26, pyaw: 0, syaw: 0, lx: .42, ly: 2.30, lz: .10, rx: -.42, ry: 2.30, rz: .10, le: 60, re: 60, lr: 20, rr: 20, jaw: 34, shrug: 16, ear: 20 }, 'back'],

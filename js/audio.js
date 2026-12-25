@@ -5,8 +5,9 @@ import { CANCIONES } from './canciones.js';
 import { EFECTOS } from './efectos.js';
 let C = null, master, mus, sfx, gm, gs, rev, revMus, plano, noiseB, on = { m: .7, s: .9, l: .88 }, track = null, step = 0, nextT = 0, timer = 0, inten = 0, fur = 0, crowdG = null;
 const R = (a, b) => a + Math.random() * (b - a), mtof = m => 440 * 2 ** ((m - 69) / 12);
-const MUS = .95;
+const MUS = .95, CONTACTO = .86;
 let vozRing, mezcla, micro, anuncio;
+let golpes, gravesGolpe, fondoGolpe;
 const roce = { lobo: 'barrido', momia: 'venda', galvano: 'piston', farol: 'aleta', vesperia: 'ala', umbra: 'aspira', tizon: 'chispa' };
 function curva(f) { const w = C.createWaveShaper(), q = new Float32Array(2049); for (let i = 0; i < 2049; i++) q[i] = f(i / 1024 - 1); w.curve = q; w.oversample = '2x'; return w; }
 function grave(out, k, nivel, tope) { const e = C.createGain(), w = curva(x => Math.tanh((x + .12) * k) - Math.tanh(.12 * k)), h = C.createBiquadFilter(), l = C.createBiquadFilter(), g = C.createGain(); h.type = 'highpass'; h.frequency.value = 190; l.type = 'lowpass'; l.frequency.value = tope; g.gain.value = nivel; e.connect(out); e.connect(w); w.connect(h); h.connect(l); l.connect(g); g.connect(out); return e; }
@@ -15,6 +16,11 @@ export function unlock() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* no importa */ } // en iPhone suena aunque esté en silencio, como cualquier juego
   try { C = new AC({ latencyHint: 'interactive' }); } catch (e) { return; }
   const comp = C.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .16; master = C.createGain(); master.gain.value = .9; master.connect(comp); const pre = C.createGain(), lim = curva(x => { const y = Math.abs(x * 2); return Math.sign(x) * (y < .64 ? y : .64 + .28 * Math.tanh((y - .64) / .28)); }); pre.gain.value = .5; comp.connect(pre); pre.connect(lim); lim.connect(C.destination);
+  // El compresor de la sala retiene unos 6 ms para anticipar los picos.
+  // El contacto seco va al limitador final. El eco sí pasa por la sala.
+  fondoGolpe = C.createGain(); fondoGolpe.connect(pre);
+  golpes = C.createGain(); golpes.gain.value = on.s * CONTACTO; golpes.connect(fondoGolpe);
+  gravesGolpe = grave(golpes, 2.6, .42, 2600);
   // La voz tiene su propio retorno corto. La atenuación de la pelea y el
   // silencio del locutor no tocan los niveles que guardó el jugador.
   mezcla = C.createGain(); mezcla.connect(master);
@@ -35,6 +41,7 @@ export function volume(m, s, l = s) {
   if (!C) return;
   mus.gain.setTargetAtTime(m * MUS, now(), .05);
   sfx.gain.setTargetAtTime(s, now(), .05);
+  golpes.gain.setTargetAtTime(s * CONTACTO, now(), .05);
   micro.gain.setTargetAtTime(l, now(), .018);
   if (!l) S.silenciaLocutor();
 }
@@ -61,6 +68,52 @@ function throat(t, d, f0, f1, fm, p, rough = 28, br = .4) {
 // ---- efectos grabados
 let efe = null, ring = null, ruidoP = null, ambiente = '', fondo = null;
 const ult = {}, habla = {};
+// Solo se descarga al cargar a Vukán. Si falla se puede reintentar en la próxima pelea.
+const AULLIDO = 'vukan-aullido';
+let aullido, cargaAullido, finalLobo;
+export function preparaAullido() {
+  return cargaAullido ||= banco(AULLIDO)
+    .then(b => { aullido = b; return true; })
+    .catch(() => { cargaAullido = null; return false; });
+}
+
+function cortaVoz(c, t) {
+  const h = habla[c];
+  if (!h) return;
+  h.g.gain.cancelScheduledValues(t);
+  h.g.gain.setTargetAtTime(0, t, .016);
+  h.s?.stop(t + .09);
+  delete habla[c];
+}
+
+// Respaldo si el navegador no puede decodificar ninguna de las dos tomas.
+function aullidoSintetico(t, largo = false) {
+  const d = largo ? 4.8 : 2.3, tono = largo ? .77 : 1;
+  const voz = C.createGain(), eco = C.createGain();
+  voz.connect(sfx); voz.connect(eco); eco.gain.value = largo ? .37 : .8; eco.connect(rev);
+  if (largo) habla.lobo = { g: voz, ini: t, fin: t + d, pri: 4 };
+  for (const [m, p, tipo] of [[1, .22, 'triangle'], [2, .07, 'sine'], [3.01, .035, 'sine'], [.5, .05, 'sawtooth']]) {
+    const o = C.createOscillator(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain();
+    const f = m * tono;
+    o.type = tipo;
+    o.frequency.setValueAtTime(260 * f, t);
+    o.frequency.exponentialRampToValueAtTime(590 * f, t + .45);
+    o.frequency.setValueAtTime(585 * f, t + (largo ? 2.9 : 1.35));
+    o.frequency.exponentialRampToValueAtTime(330 * f, t + d);
+    l.frequency.value = 5.2; lg.gain.value = 7 * f;
+    l.connect(lg); lg.connect(o.frequency);
+    if (largo) {
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(p, t + .3);
+      g.gain.linearRampToValueAtTime(.8 * p, t + 3.7);
+      g.gain.linearRampToValueAtTime(0, t + d);
+    } else env(g, t, .16, d - .2, p);
+    o.connect(g); g.connect(voz);
+    o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1);
+  }
+  noise(t, .2, 1.8, .03, 'bandpass', 900, 700, 2, voz);
+}
+
 const PUB = .5, VOX = .52, REF = .06;
 // La primera capa es siempre el contacto del guante. Ésta sigue al atacante
 // y distingue el material que mueve, el aviso y lo que choca con el rival.
@@ -79,7 +132,10 @@ function material(id, tipo, mano) {
 async function banco(archivo, mapa) {
   const r = await fetch('assets/' + archivo + '.mp3');
   if (!r.ok) throw new Error(r.status);
-  const b = await abre(await r.arrayBuffer(), 1), x = b.getChannelData(0), n = b.sampleRate * .2 | 0;
+  const b = await abre(await r.arrayBuffer(), 1);
+  // Una toma completa no lleva marca de sincronía ni variaciones de velocidad.
+  if (!mapa) return { b, mapa: { [archivo]: [[0, b.duration]] }, corre: 0, fijo: true };
+  const x = b.getChannelData(0), n = b.sampleRate * .2 | 0;
   // La marca compensa el posible desplazamiento al decodificar cada MP3.
   let i = 0; while (i < n && Math.abs(x[i]) < .3) i++;
   return { b, mapa, corre: i < n ? i / b.sampleRate - REF : 0 };
@@ -91,7 +147,8 @@ export const efectos = () => Promise.all([llegan, lleganRing, llegaVoz]).then(()
 
 // Una garganta por personaje. El jadeo no interrumpe el esfuerzo ni el esfuerzo un grito de dolor.
 function graba(n, p = 1, { v = 1, d = 0, send = .12, out = sfx, quien = '', tarda = 0, pri = 2, pausa = 0, pan = 0 } = {}) {
-  const archivo = RING[n] ? vozRing : COMBATE[n] ? ring : efe, L = archivo && archivo.mapa[n];
+  const archivo = n === AULLIDO ? aullido : RING[n] ? vozRing : COMBATE[n] ? ring : efe;
+  const L = archivo?.mapa[n];
   if (!L || !C) return false;
   const t = now() + tarda, h = quien && habla[quien];
   if (h && ((h.fin > t && h.pri > pri) || (h.pri === pri && t - h.ini < pausa))) return true;
@@ -101,16 +158,15 @@ function graba(n, p = 1, { v = 1, d = 0, send = .12, out = sfx, quien = '', tard
   if (L.length > 1 && i === ult[n]) i = (i + 1 + (Math.random() * (L.length - 1) | 0)) % L.length;
   ult[n] = i;
   const [a, l] = L[i], s = C.createBufferSource(), g = C.createGain(), q = C.createGain();
-  v *= R(.96, 1.04); s.buffer = archivo.b; s.playbackRate.value = v;
+  if (!archivo.fijo) v *= R(.96, 1.04);
+  s.buffer = archivo.b; s.playbackRate.value = v;
   g.gain.setValueAtTime(p, t); q.gain.value = send; s.connect(g); g.connect(q); q.connect(rev);
   const lado = pan && C.createStereoPanner ? C.createStereoPanner() : null;
   if (lado) { lado.pan.value = pan; g.connect(lado); lado.connect(out); } else g.connect(out);
   const dur = d ? Math.min(d, l / v) : l / v;
   if (dur < l / v) { g.gain.setValueAtTime(p, t + dur * .68); g.gain.linearRampToValueAtTime(0, t + dur); }
   if (quien) {
-    if (h && h.fin > t) {
-      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, .016); h.s.stop(t + .09);
-    }
+    if (h && h.fin > t) cortaVoz(quien, t);
     habla[quien] = { s, g, ini: t, fin: t + dur, pri };
   }
   s.start(t, Math.max(0, a + archivo.corre), Math.min(l, dur * v));
@@ -135,13 +191,30 @@ function sala() {
 function gente() { if (!C || !efe || !ruidoP) return; const [a, l] = EFECTOS.publico[0], { b, corre } = efe, s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.loop = true; s.loopStart = a + corre; s.loopEnd = a + corre + l; g.gain.value = PUB; s.connect(g); g.connect(crowdG); s.start(0, a + corre + R(0, l)); ruidoP.stop(); ruidoP = null; }
 
 const VOZ = { lobo: [105, 170, [[420, 3, 1.6], [950, 5, .8], [2300, 6, .3]], 31, .5], momia: [70, 82, [[320, 3, 1.5], [760, 6, .9]], 17, 1.2], galvano: [58, 84, [[260, 2.4, 2], [620, 4, 1]], 24, .5], farol: [48, 120, [[230, 2, 2], [540, 6, 1.2], [1500, 9, .5]], 13, .9], vesperia: [250, 420, [[850, 4, 1], [1900, 6, .9], [3300, 8, .5]], 62, .9], umbra: [92, 74, [[400, 9, 1.4], [1150, 12, 1.2], [2500, 14, .6]], 8, .7], tizon: [86, 150, [[520, 5, 1.7], [1240, 7, 1.0], [2700, 9, .45]], 19, 1.0] };
+// Compensar la salida del dispositivo solo al mover el brazo. El contacto
+// y la guardia siempre los decide la pelea, incluso con mucha latencia.
+function margenSalida() {
+  const salida = (C?.baseLatency || 0) + (C?.outputLatency || 0);
+  return Math.min(.075, Math.max(0, salida - .012));
+}
+
+function bajoVoz(t, fin = 0) {
+  for (const { gain } of [mezcla, fondoGolpe]) {
+    gain.cancelScheduledValues(t);
+    if (fin) {
+      gain.setTargetAtTime(.62, t, .015);
+      gain.setTargetAtTime(1, fin, .12);
+    } else gain.setTargetAtTime(1, t, .08);
+  }
+}
+
 export const S = {
   silenciaLocutor() {
     if (!anuncio) return;
     const t = now(), { bus, fuentes } = anuncio;
     bus.gain.setTargetAtTime(0, t, .008);
     for (const s of fuentes) s.stop(t + .04);
-    mezcla.gain.cancelScheduledValues(t); mezcla.gain.setTargetAtTime(1, t, .08);
+    bajoVoz(t);
     anuncio = null;
   },
   // Un solo anuncio a la vez. El reloj de audio mantiene juntos el nombre
@@ -158,7 +231,7 @@ export const S = {
     const dur = tomas.reduce((s, [, d]) => s + d, 0);
     const v = limite ? Math.max(.98, dur / (limite - pausa * (tomas.length - 1))) : .98;
     let t = now();
-    mezcla.gain.cancelScheduledValues(t); mezcla.gain.setTargetAtTime(.62, t, .015);
+    const inicio = t;
     for (const [a, d] of tomas) {
       const s = C.createBufferSource(); s.buffer = vozRing.b; s.playbackRate.value = v;
       s.connect(bus); fuentes.add(s);
@@ -169,7 +242,7 @@ export const S = {
       s.start(t, a + vozRing.corre, d);
       t += d / v + pausa;
     }
-    mezcla.gain.setTargetAtTime(1, t - pausa - .035, .12);
+    bajoVoz(inicio, t - pausa - .035);
     return true;
   },
   esquiva(id, dir) {
@@ -185,8 +258,8 @@ export const S = {
     const v = cubre ? 1.38 : bajo ? .78 : leve ? 1.17 : tipo === 'upper' ? .92 : 1;
     const vol = cubre ? .24 : tipo === 'roce' ? .19 : .41 + .25 * Math.min(k, 1.6);
     if (!graba('recibe-' + id, vol, { v, d: cubre ? .135 : leve ? .23 : bajo ? .32 : .51,
-      pan: lado * .14, tarda: .008, send: cubre ? .03 : .12 })) {
-      graba(roce[id], .65 * vol, { v, d: cubre ? .11 : .23, send: .07 });
+      out: golpes, pan: lado * .14, send: cubre ? .03 : .12 })) {
+      graba(roce[id], .65 * vol, { v, out: golpes, d: cubre ? .11 : .23, send: .07 });
     }
   },
   ui() { if (!C) return; const t = now(); osc('triangle', 520, 700, t, .003, .07, .16); noise(t, .001, .03, .08, 'highpass', 3000, 3000); },
@@ -200,16 +273,18 @@ export const S = {
   },
   // La salida de voz es más larga que el roce del aire en los golpes pesados.
   anticipo(c, tipo) {
-    if (!TIMBRE[c]) return tipo === 'upper' ? .15 : .105;
-    return tipo === 'upper' ? .255 : tipo === 'gancho' ? .215 : tipo === 'cuerpo' ? .16 : .135;
+    const margen = margenSalida();
+    if (!TIMBRE[c]) return margen + (tipo === 'upper' ? .15 : .105);
+    return margen + (tipo === 'upper' ? .255 : tipo === 'gancho' ? .215 : tipo === 'cuerpo' ? .16 : .135);
   },
   lanza(c, tipo, falta = .11, mano = '') {
     if (!C) return;
     const fuerte = tipo === 'gancho' || tipo === 'upper', actor = TIMBRE[c];
     if (!ring) { S.whoosh(fuerte ? 1 : .56); if (fuerte) graba(c + '.grune', .68, { quien: c, d: .44, pri: 1 }); return; }
-    // El máximo del soplido precede al cuero unos 25 ms, incluso al variar la velocidad.
-    const aire = fuerte ? .16 : .12, v = aire / Math.max(.045, falta - .025);
-    const tarda = Math.max(0, falta - .025 - aire);
+    // El acento del aire va antes del contacto, también en los jabs cortos.
+    const hasta = Math.max(.045, falta - margenSalida() - .025);
+    const aire = fuerte ? .16 : .12, v = aire / hasta;
+    const tarda = Math.max(0, hasta - aire);
     const pan = mano === 'L' ? -.15 : mano === 'R' ? .15 : 0;
     graba(fuerte ? 'barrido' : 'aire', (fuerte ? .51 : .36) * (actor ? .53 : 1),
       { v: Math.max(1, Math.min(2.05, v)), tarda, send: .06, pan });
@@ -248,11 +323,22 @@ export const S = {
     if (!C) return;
     const n = tipo || (body ? 'cuerpo' : k < .65 ? 'roce' : k < 1.05 ? 'jab' : k < 1.3 ? 'gancho' : 'upper');
     if (rival) S.recibe(rival, n, k, lado);
-    const op = { v: k > 1.7 ? .90 : 1, send: .045 + .07 * k, out: gs };
+    const op = { v: k > 1.7 ? .90 : 1, send: .045 + .07 * k, out: gravesGolpe };
     // Reservar sitio para el material que acompaña al cuero.
     const vol = n === 'roce' ? .57 : (.82 + .34 * Math.min(1.8, k)) * (ring && TIMBRE[id] ? .74 : 1);
     if ((tipo && graba(n, vol, op)) || graba('golpe.' + n, vol, op)) return;
-    const t = now(); osc('sine', body ? 110 : 165, 38, t, .002, .16 + .10 * k, .55 + .22 * k, gs); osc('triangle', body ? 260 : 360, 80, t, .001, .07, .34 * k + .1, gs); noise(t, .001, .05 + .03 * k, 1.1 + .5 * k, 'bandpass', body ? 620 : 1250, 420, .7, sfx, .10 + .12 * k); noise(t, .001, .030 + .012 * k, (body ? .5 : 1) * (.8 + .4 * k), 'bandpass', body ? 1500 : 2700, 1500, .8, sfx, .06); noise(t, .001, .016, .5, 'highpass', 4200, 4200); if (k > 1.2) { noise(t + .01, .004, .4, .22, 'lowpass', 900, 90, .7, sfx, .4); osc('sine', 62, 28, t, .004, .5, .7); } },
+    // Si los bancos aún no están listos, el golpe sintetizado también va directo.
+    const t = now();
+    osc('sine', body ? 110 : 165, 38, t, .002, .16 + .10 * k, .45 + .18 * k, gravesGolpe);
+    osc('triangle', body ? 260 : 360, 80, t, .001, .07, .28 * k + .08, gravesGolpe);
+    noise(t, .001, .05 + .03 * k, .85 + .4 * k, 'bandpass', body ? 620 : 1250, 420, .7, golpes, .10 + .12 * k);
+    noise(t, .001, .030 + .012 * k, (body ? .5 : 1) * (.66 + .33 * k), 'bandpass', body ? 1500 : 2700, 1500, .8, golpes, .06);
+    noise(t, .001, .016, .26, 'highpass', 4200, 4200, 1, golpes);
+    if (k > 1.2) {
+      noise(t + .01, .004, .4, .22, 'lowpass', 900, 90, .7, sfx, .4);
+      osc('sine', 62, 28, t, .004, .5, .6);
+    }
+  },
   // segunda capa del impacto: cada monstruo suena a lo que es
   capa(id, k = 1, tipo = 'gancho', mano = '', cubierto = false) {
     if (!C) return;
@@ -264,19 +350,19 @@ export const S = {
       const cola = fx === 'herradura' || fx === 'ala' || fx === 'ola';
       const nivel = fx === 'ala' || fx === 'calabaza' ? 1.16 : fx === 'piston' ? .82 : 1;
       graba(fx, (cubierto ? .30 : .43 + .42 * k) * nivel,
-        { v, d: cubierto ? .19 : fuerte || cola ? .62 : .32, tarda: fx === 'herradura' ? .036 : 0, send: actor.sala, pan });
-      if (!cubierto && fuerte && id === 'galvano') graba('arco', .45, { tarda: .045, send: .09 });
-      if (!cubierto && tipo === 'gancho' && id === 'umbra') graba('sombra', .52, { tarda: .034, send: .26 });
+        { v, out: golpes, d: cubierto ? .19 : fuerte || cola ? .62 : .32, send: actor.sala, pan });
+      if (!cubierto && fuerte && id === 'galvano') graba('arco', .45, { out: golpes, send: .09 });
+      if (!cubierto && tipo === 'gancho' && id === 'umbra') graba('sombra', .52, { out: golpes, send: .26 });
       return;
     }
     if (cubierto) return;
     if (ring && id === 'momia') { graba('venda', .15 * k, { v: .84, send: .05 }); return; }
-    const t = now(); k *= ring && id === 'lobo' ? .52 : 1.7;
+    const t = now(); k *= ring && id === 'lobo' ? .52 : 1.15;
     if (id === 'lobo') { for (let i = 0; i < 3; i++) noise(t + i * .013, .001, .05 + .03 * k, .34 * k + .1, 'bandpass', 3600 - i * 500, 1500, 1.3); }
     else if (id === 'momia') { noise(t, .001, .035, .6 * k + .2, 'bandpass', 1900, 900, .8); noise(t + .02, .02, .24 + .1 * k, .16 * k + .05, 'bandpass', 700, 2200, .7, sfx, .15); }
     else if (id === 'galvano') { for (const [f, p] of [[318, .16], [742, .11], [1187, .07]]) osc('triangle', f, f * .985, t, .001, .16 + .12 * k, p * k + .02, sfx, .3); for (let i = 0; i < 3; i++) noise(t + R(0, .09), .001, .03, .34 * k, 'bandpass', R(2200, 5000), 1200, 1.6); }
     else if (id === 'farol') { noise(t, .002, .10 + .05 * k, .7 * k + .2, 'lowpass', 1500, 260, .9); for (let i = 0; i < 3; i++) osc('sine', R(300, 700), R(900, 1500), t + R(.01, .12), .004, .06, .07 * k, sfx, .3); }
-    else if (id === 'vesperia') { noise(t, .002, .09 + .05 * k, .32 * k + .08, 'highpass', 3400, 7200, .8, sfx, .2); osc('sine', 2650, 2480, t, .001, .18, .045 * k, sfx, .5); }
+    else if (id === 'vesperia') { noise(t, .002, .09 + .05 * k, .14 * k + .04, 'highpass', 3400, 7200, .8, sfx, .2); osc('sine', 2650, 2480, t, .001, .18, .045 * k, sfx, .5); }
     else if (id === 'umbra') { osc('sine', 190, 46, t, .004, .26 + .1 * k, .40 * k, gs); noise(t, .05, .16, .14 * k, 'bandpass', 2600, 500, 2.2, sfx, .5); }
     else if (id === 'tizon') { osc('triangle', 300, 120, t, .001, .07, .34 * k, gs); noise(t, .001, .05 + .02 * k, .5 * k + .1, 'bandpass', 980, 420, 1.1); for (let i = 0; i < 4; i++) noise(t + R(.01, .16), .001, .018, .30 * k, 'bandpass', R(1800, 4600), 1300, 2.2, sfx, .15); }
   },
@@ -286,7 +372,15 @@ export const S = {
       graba(TIMBRE[id]?.sale || (id === 'momia' ? 'venda' : 'barrido'), .58, { v: .92, send: .14 }); return;
     }
     const t = now(), b = { lobo: 57, momia: 50, galvano: 45, farol: 47, vesperia: 62, umbra: 49, tizon: 52 }[id] || 52; [0, 7, 12, 15].forEach((n, i) => { osc('sawtooth', mtof(b + n), mtof(b + n), t + i * .012, .004, .42, .085, sfx, .45, i % 2 ? 6 : -6); }); osc('sine', 62, 34, t, .004, .5, .5, gs); noise(t, .10, .14, .24, 'bandpass', 700, 4200, 1.1, sfx, .3); },
-  block(id, mano, tipo = 'jab', rival = '') { if (rival) S.recibe(rival, 'bloqueo', .5, mano === 'L' ? -1 : mano === 'R' ? 1 : 0); if (id) S.capa(id, .5, tipo, mano, true); if (!C || graba('bloqueo', .95, { send: .06 }) || graba('golpe.bloqueo', 1, { out: gs })) return; const t = now(); osc('sine', 130, 66, t, .002, .10, .5, gs); noise(t, .001, .06, .9, 'bandpass', 760, 320, .7); noise(t, .001, .02, .4, 'bandpass', 2100, 1500, 1); },
+  block(id, mano, tipo = 'jab', rival = '') {
+    if (rival) S.recibe(rival, 'bloqueo', .5, mano === 'L' ? -1 : mano === 'R' ? 1 : 0);
+    if (id) S.capa(id, .5, tipo, mano, true);
+    if (!C || graba('bloqueo', .95, { out: golpes, send: .06 }) || graba('golpe.bloqueo', 1, { out: gravesGolpe })) return;
+    const t = now();
+    osc('sine', 130, 66, t, .002, .10, .5, gravesGolpe);
+    noise(t, .001, .06, .9, 'bandpass', 760, 320, .7, golpes);
+    noise(t, .001, .02, .4, 'bandpass', 2100, 1500, 1, golpes);
+  },
   parry(id, mano, tipo, rival) { if (!C) return; const t = now(); S.block(id, mano, tipo, rival); for (const [f, p] of [[1240, .12], [1870, .08], [2810, .06]]) osc('sine', f, f * .995, t, .001, .4, p, sfx, .5); },
   tell(v = 0, c = '') {
     if (!C) return;
@@ -297,7 +391,16 @@ export const S = {
   perfect() { if (!C) return; const t = now(); [880, 1174, 1760].forEach((f, i) => osc('triangle', f, f, t + i * .035, .002, .24, .17, sfx, .4)); noise(t, .02, .35, .22, 'bandpass', 3800, 700, 2, sfx, .3); },
   counter() { if (!C) return; const t = now(); [392, 587, 784, 1174].forEach((f, i) => osc('sawtooth', f, f, t + i * .028, .003, .24, .11, sfx, .35)); },
   // campana de torre: una por cada campanada ganada; k mas grande suena mas honda
-  campanada(k = 1) { if (!C) return; const t = now(), b = 233 / k; for (const [f, p, d] of [[b, .34, 3.2], [b * 2.0, .24, 2.4], [b * 2.4, .17, 1.9], [b * 3.0, .12, 1.5], [b * 4.02, .10, 1.1], [b * 5.4, .06, .7], [b * .5, .22, 3.4]]) osc('sine', f, f * .999, t, .002, d, p, sfx, .5); noise(t, .001, .05, .45, 'bandpass', 2400, 1200, 1.2, sfx, .3); },
+  campanada(k = 1) {
+    if (!C) return;
+    const t = now(), b = 233 / k;
+    // Las medallas aparecen al mismo tiempo que la voz de Vukán.
+    const volumen = finalLobo?.fin > t ? .085 : 1;
+    for (const [f, p, d] of [[b, .34, 3.2], [b * 2.0, .24, 2.4], [b * 2.4, .17, 1.9], [b * 3.0, .12, 1.5], [b * 4.02, .10, 1.1], [b * 5.4, .06, .7], [b * .5, .22, 3.4]]) {
+      osc('sine', f, f * .999, t, .002, d, p * volumen, sfx, .5);
+    }
+    noise(t, .001, .05, .45 * volumen, 'bandpass', 2400, 1200, 1.2, sfx, .3);
+  },
   listo() { if (!C) return; const t = now(); [784, 1047, 1319].forEach((f, i) => osc('triangle', f, f, t + i * .07, .002, .34, .15, sfx, .4)); osc('sine', 392, 391, t, .002, .9, .16, sfx, .5); },
   bell(n = 1) { if (!C) return; const nivel = n > 1 && vozRing && on.l ? .52 : 1; if (efe) { for (let i = 0; i < n; i++) graba('campana', nivel, { send: .3, tarda: i * .34 }); return; } for (let i = 0; i < n; i++) { const t = now() + i * .34; for (const [f, p, d] of [[812, .30, 1.6], [1340, .17, 1.1], [1985, .13, .8], [2790, .09, .5], [406, .10, 1.9]]) osc('sine', f, f * .998, t, .001, d, p * nivel, sfx, .35); noise(t, .001, .03, .3 * nivel, 'highpass', 2600, 2600); } },
   crowd(k = 1, d = 1.6, tarda = 0) { if (!C || !crowdG) return; const t = now() + tarda; crowdG.gain.cancelScheduledValues(t); crowdG.gain.setTargetAtTime(.24 * k, t, .09); crowdG.gain.setTargetAtTime(crowdG.base || .012, t + d * .4, d * .35); if (efe) return; for (let i = 0; i < 4 * k; i++) { const tt = t + R(0, .4), f = R(240, 520); const o = osc('sawtooth', f, f * R(.8, 1.35), tt, .12, R(.4, .9), .022 * k, rev); } },
@@ -318,7 +421,33 @@ export const S = {
     const op = { v: (TIMBRE[c]?.voz || 1) * .88, send: .32, quien: c, tarda: .08, pri: 3 };
     if (!graba(c + '.nocaut', c === 'vesperia' ? .70 : 1.12, op)) graba(c + '.ruge', 1, op);
   },
-  howl(dur = 0) { if (!C || graba('lobo.aulla', dur ? .78 : 1, { d: dur, send: .55, quien: 'lobo', pri: 3 })) return; const t = now(), d = 2.3; for (const [m, p, ty] of [[1, .22, 'triangle'], [2, .07, 'sine'], [3.01, .035, 'sine'], [.5, .05, 'sawtooth']]) { const o = C.createOscillator(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain(); o.type = ty; o.frequency.setValueAtTime(260 * m, t); o.frequency.exponentialRampToValueAtTime(590 * m, t + .45); o.frequency.setValueAtTime(585 * m, t + 1.35); o.frequency.exponentialRampToValueAtTime(330 * m, t + d); l.frequency.value = 5.2; lg.gain.value = 7 * m; l.connect(lg); lg.connect(o.frequency); env(g, t, .16, d - .2, p); o.connect(g); g.connect(sfx); const s = C.createGain(); s.gain.value = .8; g.connect(s); s.connect(rev); o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1); } noise(t, .2, 1.8, .03, 'bandpass', 900, 700, 2, sfx, .5); },
+  victoriaLobo() {
+    if (!C || !on.s) return;
+    S.cortaAullido();
+    const t = now();
+    cortaVoz('lobo', t);
+    // La entrada de la música queda por detrás del aullido. No se cambian
+    // los niveles elegidos por el jugador ni el canal del locutor.
+    plano.gain.cancelScheduledValues(t);
+    plano.gain.setTargetAtTime(.24, t, .19);
+    plano.gain.setTargetAtTime(1, t + 6.27, .52);
+    const voz = { quien: 'lobo', pri: 4 };
+    if (!graba(AULLIDO, 1.23, { ...voz, send: .23 }) &&
+        !graba('lobo.aulla', 1.25, { ...voz, v: .65, tarda: 1.08, send: .4 })) aullidoSintetico(t + 1.08, true);
+    finalLobo = habla.lobo;
+  },
+  cortaAullido() {
+    if (!finalLobo) return;
+    const t = now();
+    if (habla.lobo === finalLobo) cortaVoz('lobo', t);
+    plano.gain.cancelScheduledValues(t);
+    plano.gain.setTargetAtTime(1, t, .08);
+    finalLobo = null;
+  },
+  howl(dur = 0) {
+    if (!C || graba('lobo.aulla', dur ? .78 : 1, { d: dur, send: .55, quien: 'lobo', pri: 3 })) return;
+    aullidoSintetico(now());
+  },
   zap(d = .3, p = .3) {
     if (!C) return;
     if (ring) {
