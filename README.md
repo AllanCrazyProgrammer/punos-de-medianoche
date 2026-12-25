@@ -119,6 +119,8 @@ El juego carga tres bancos de efectos en paralelo. `assets/efectos.mp3` contiene
 
 Los índices `js/efectos.js`, `js/combate.js` y `js/ring.js` contienen los recortes. `js/audio.js` combina el sonido de la mano que golpea con el material de quien recibe el impacto. Alterna las tomas, amortigua los bloqueos y baja el ambiente mientras habla el locutor. Si falta un banco, los demás siguen disponibles. Los golpes básicos también tienen un sonido sintetizado de respaldo.
 
+El sonido del guante y el del rival arrancan en el cuadro de contacto y pasan directamente al limitador. La reverberación, las voces y el público conservan su propia mezcla. El juego usa la latencia de salida que informa el navegador para anticipar el aire del movimiento. Si el rival esquiva, solo se oye el movimiento.
+
 La música son dieciocho canciones en `assets/musica/`. Cada monstruo tiene la suya y una versión más rápida y agresiva de la misma, que entra con la furia (`vukan.mp3` y `vukan-furia.mp3`). Si una no carga, el juego toca en su lugar un tema sintetizado.
 
 ## Pruebas
@@ -144,6 +146,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `arranque.py` | Que la canción de la portada suene al abrir, y que baste un toque si el navegador lo exige |
 | `efectos.py` | Recortes del banco original y sonido de respaldo si faltan los archivos |
 | `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
+| `sincronia.py` | Comprueba la sincronía de las 42 parejas a 44,1 y 48 kHz y el sonido de respaldo si faltan archivos. Mide la mezcla de Web Audio antes de la salida al dispositivo |
 | `lona.py` | Esquivas ante golpes reales, caídas por golpes, técnicas y poderes, reacción de las cuerdas, cuenta y recuperación de los siete luchadores |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |

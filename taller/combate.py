@@ -37,6 +37,17 @@ def nivel(x, rms, pico=.84):
     return x * min(rms / fuerte, pico / np.max(np.abs(x)))
 
 
+def alinea(x, ms):
+    """Adelanta el ataque sin cambiar la duración ni desplazar los demás recortes."""
+    n = round(ms * SR / 1000)
+    y = np.zeros_like(x)
+    y[:len(x) - n] = x[n:]
+    # La rampa de medio milisegundo evita un clic donde se corta la señal.
+    r = round(.0005 * SR)
+    y[:r] *= np.linspace(0, 1, r)
+    return y
+
+
 def mezcla(*capas):
     y = np.zeros(max(round(SR * t) + len(x) for t, x, _ in capas), dtype='f')
     for t, x, k in capas:
@@ -89,6 +100,14 @@ def reparto(carpeta, original, agrega):
                 agrega(f'{id_}.{accion}', corta(wav, a, b), rms, .066)
 
     # Los sonidos de material se superponen al cuero. No llevan voz ni otro golpe de base.
+    # Alinear el primer acento de los materiales con el del cuero, conservando
+    # la resonancia de cada uno. Milisegundos antes de cada acento.
+    margen = {
+        'piston': (2, 17, 18, 6), 'arco': (8, 6, 4), 'gota': (24, 9),
+        'aleta': (58, 52), 'ola': (142,), 'ala': (116, 96, 123),
+        'corte': (75, 50, 67, 73), 'mascara': (69, 58), 'sombra': (12,),
+        'calabaza': (23, 48), 'herradura': (16, 20)
+    }
     tomas = {}
     for nombre, archivo, cortes in [
         ('piston', 'galvano', [(0, .508), (.522, .998), (3.54, 4.04), (4.045, 4.57)]),
@@ -108,8 +127,11 @@ def reparto(carpeta, original, agrega):
         if archivo not in tomas:
             tomas[archivo] = lee(carpeta / f'fx-{archivo}.wav')
         wav = tomas[archivo]
-        for a, b in cortes:
-            agrega(nombre, corta(wav, a, b), .23, .048)
+        for i, (a, b) in enumerate(cortes):
+            x = corta(wav, a, b)
+            if nombre in margen:
+                x = alinea(x, margen[nombre][i])
+            agrega(nombre, x, .23, .048)
 
 
 def banco(base):
@@ -152,21 +174,26 @@ def monta(carpeta, elenco):
     agrega, partes, indice = banco(base)
     cuero = lee(carpeta / 'cuero.wav')
     ring = lee(carpeta / 'ring.wav')
-    secos = [nivel(corta(cuero, t, t + .17), .15) for t in (.201, .970, 1.772)]
-    graves = [nivel(corta(cuero, t, t + .36), .32) for t in (3.180, 4.608, 5.998, 7.642, 9.218, 10.792)]
+    # En cada par, inicio de la toma (s) y preparación que se quita (ms).
+    # El chasquido y el grave deben caer sobre el mismo contacto del guante.
+    secos = [nivel(alinea(corta(cuero, t, t + .17), ms), .15)
+             for t, ms in [(.201, 2), (.970, 4), (1.772, 4)]]
+    graves = [nivel(alinea(corta(cuero, t, t + .36), ms), .32)
+              for t, ms in [(3.180, 17), (4.608, 27), (5.998, 34),
+                            (7.642, 43), (9.218, 39), (10.792, 33)]]
     for i, grave in enumerate(graves):
         seco = secos[i % 3]
         otro = secos[(i + 1) % 3]
         agrega('jab', mezcla((0, seco, 1), (.002, viejo('golpe.jab', i), .27),
-                             (.004, grave, .21)), .23)
-        agrega('gancho', mezcla((0, otro, .72), (.003, grave, .99),
+                             (.001, grave, .21)), .23)
+        agrega('gancho', mezcla((0, otro, .72), (0, grave, .99),
                                 (.004, viejo('golpe.gancho', i), .27)), .34)
         agrega('cuerpo', mezcla((0, grave, 1), (0, viejo('golpe.cuerpo', i), .16),
-                                (.004, seco, .08)), .30)
+                                (0, seco, .12)), .30)
         agrega('upper', mezcla((0, viejo('golpe.upper', i), .65),
-                               (.015, grave, .98), (.002, seco, .54)), .39)
+                               (0, grave, .98), (0, seco, .54)), .39)
         roce = nivel(corta(ring, 11.064, 11.27), .085)
-        agrega('bloqueo', mezcla((0, seco, .83), (.017, otro, .46), (0, roce, .68),
+        agrega('bloqueo', mezcla((0, seco, .83), (.004, otro, .46), (0, roce, .68),
                                  (.002, viejo('golpe.bloqueo', i), .19)), .20)
     for t in (6.316, 7.622):
         agrega('lona', mezcla((0, corta(ring, t, t + .78), 1),
