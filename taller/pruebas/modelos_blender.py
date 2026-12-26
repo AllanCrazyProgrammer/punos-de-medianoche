@@ -52,8 +52,16 @@ def prueba(personaje, archivo):
             assert 'sentencia' in formas['cabeza'] & formas['mascara']
         else:
             assert 'grunido' in formas['cabeza']
-            assert np.ptp(partes['cabeza']['COL'][:, 3]) > 0
+            for zona in ('cabeza', 'cuerpo'):
+                assert np.ptp(partes[zona]['COL'][:, 3]) > 0, zona
+            # Las placas de ambos brazos comparten una malla. Cada una debe
+            # seguir solo su antebrazo, incluso al girar el guante.
+            metal = partes['brazales']
+            huesos = [b['n'] for b in h['bones']]
             for lado in 'LR':
+                indices = metal['V'][:, 0] > 0 if lado == 'L' else metal['V'][:, 0] < 0
+                peso = metal['SW'][indices] * (metal['SI'][indices] == huesos.index('farm' + lado))
+                assert indices.any() and np.allclose(peso.sum(1), 1), lado
                 garra = partes['garras' + lado]
                 assert len(garra['puntas']) == 4
                 for punta in garra['puntas']:

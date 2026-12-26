@@ -1,4 +1,4 @@
-"""Victoria de Vukán como jugador, rival y campeón, con el audio real de Web Audio."""
+"""Victorias de Vukán y Neferkal como jugador, rival y campeón, con Web Audio."""
 from juega import Juego, avance
 
 INICIO = """
@@ -98,14 +98,70 @@ def fin(j, gana, motivo, fps):
     print(yo, 'contra', rival, motivo, fps, 'FPS')
 
 
+def nocaut_neferkal(j, gana, fps):
+    yo, rival = ('momia', 'lobo') if gana else ('lobo', 'momia')
+    j.js(f"juego.api.prog().elegido = '{yo}'")
+    j.pelea(rival, "{practica:'libre'}")
+    j.g.evaluate("""([gana, fps]) => {
+      const f = juego.f, { J, R, aJ, aR, cam, pipe } = f, a = gana ? aJ : aR;
+      const s = a.rig.s * a.rig.k, render = pipe.render;
+      function exige(ok, mensaje) {
+        if (!ok) throw Error(mensaje + ' a los ' + a.mt.toFixed(3) + ' s');
+      }
+      voces.length = 0;
+      R.sinG = 100; R.espera = 60; f.poseGuardia();
+      try {
+        pipe.render = () => {};
+        for (let i = 0; i < fps; i++) juego.avanza(1 / fps);
+        f.practica = null;
+        if (gana) {
+          R.hp = 1; f.rg.caidasR = 1;
+          f.input('upper', true); f.input('upper', false);
+        } else {
+          J.hp = 1; J.rev = 0;
+          f.lanza({ m: 'rGancho', w: .68, d: 30, b: .16, e: 'D', o: 1, n: 3, s: -1 });
+        }
+        let cuenta = false, alza = false;
+        for (let i = 0; i < 17 * fps; i++) {
+          juego.avanza(1 / fps);
+          const saludo = a.move?.corona;
+          if (!saludo && !(a.move?.derribo && a.mt > .33)) continue;
+          const izq = a.puno('L'), der = a.puno('R'), cabeza = a.headC();
+          exige(izq.distanceTo(der) > .32 * s, 'los guantes se cruzan');
+          exige(Math.max(a.rig.sq.L, a.rig.sq.R) < 1.06, 'brazo estirado');
+          if (!saludo) { cuenta = true; continue; }
+          for (const r of a.ribbons) {
+            if (r.oculta) continue;
+            for (let n = 1; n < r.n; n++) {
+              exige(r.p[n].distanceTo(r.p[n - 1]) < 1.03 * r.seg * s, 'venda estirada');
+            }
+          }
+          alza ||= izq.y > cabeza.y + .20 * s && der.y < cabeza.y;
+          for (const p of [cabeza, izq, der]) {
+            p.project(cam.c);
+            exige(Math.abs(p.x) < .9 && Math.abs(p.y) < .72 && p.z < 1, 'saludo fuera de plano');
+          }
+          if (a.mt > 3.5) break;
+        }
+        exige(cuenta && alza && a.move?.corona && a.mt > 3.5 && f.gana === gana, 'saludo incompleto');
+        exige(!voces.length && !document.querySelector('#pant.aullido'), 'victoria de otro luchador');
+      } finally {
+        pipe.render = render;
+      }
+    }""", [gana, fps])
+    print('Nocaut de Neferkal como', 'jugador' if gana else 'rival', fps, 'FPS')
+
+
 def prueba():
     j = Juego(1280, 720, ls=avance(aj={'cal': 'media', 'mus': 0, 'son': 90, 'loc': 0}))
     try:
         j.trae(A='audio', V='vukan', K='rig.K')
         j.js(INICIO)
         fin(j, True, 'nocaut', 60)
+        nocaut_neferkal(j, False, 60)
         j.g.set_viewport_size({'width': 390, 'height': 844})
         j.js('juego.api.talla()')
+        nocaut_neferkal(j, True, 30)
         fin(j, False, 'decision', 30)
         j.js('juego.api.gloria("lobo")')
         j.js("voces.length = apoyos.length = 0")
@@ -116,7 +172,10 @@ def prueba():
         j.js("voces.length = 0")
         j.js("juego.f.practica = null; juego.f.final(true, 'decision')")
         j.paso(9)
-        assert j.js("!voces.length && !document.querySelector('#pant.aullido')")
+        assert j.js("juego.f.aJ.move.corona && !voces.length && !document.querySelector('#pant.aullido')")
+        j.js('juego.api.gloria("momia")')
+        j.paso(4)
+        assert j.js('juego.api.solo.move.corona && !voces.length')
         # Salir en mitad de la toma debe apagar la voz al cambiar de pantalla.
         j.js('juego.api.gloria("lobo")')
         j.paso(3.6)

@@ -22,16 +22,17 @@ const gestos = {
       jaw: 12, ear: 11, shrug: 6, lx: .49, ly: .86, lz: .19, le: 32, lr: 9, rx: -.36, ry: 1.04, rz: .62, re: 37, rr: 34 }, 'io']
   ],
 
-  // Las vendas se cruzan en dos planos, como en la tapa de un sarcófago.
+  // Neferkal dicta sentencia. Un puño sobre el pectoral, el otro hacia
+  // la lona. Mantener las muñecas a su lado del esternón incluso al salir.
   momia: [
-    [.34, { py: -.10, pyaw: 6, syaw: 14, spit: 7, hpit: 9, hrol: 9,
-      lx: .44, ly: 1.07, lz: .31, rx: -.46, ry: 1.02, rz: .27, le: 34, re: 41 }, 'out'],
-    [.79, { py: -.05, ppit: 0, pyaw: 15, syaw: 29, spit: 0, hpit: -4,
-      lx: -.055, ly: 1.35, lz: .18, le: 29, lr: 94, rx: -.16, ry: 1.29, rz: .50, re: 40, rr: 98 }, 'io'],
-    [1.17, { py: -.048, ppit: 0, pyaw: 21, syaw: 39, spit: -2, hpit: 2,
-      lx: -.08, ly: 1.55, lz: .17, le: 35, lr: 103, rx: .08, ry: 1.53, rz: .31, re: 32, rr: 71 }, 'io'],
-    [1.64, { py: -.06, ppit: 1, pyaw: 22, syaw: 40, spit: 1, hpit: 15, hrol: 5,
-      lx: -.085, ly: 1.52, lz: .17, le: 35, lr: 102, rx: .085, ry: 1.47, rz: .29, re: 32, rr: 71 }, 'io']
+    [.32, { py: -.17, ppit: 4, pyaw: -4, syaw: 10, spit: 14, hpit: 9, hrol: 2,
+      lx: .34, ly: 1.25, lz: .47, rx: -.32, ry: 1.21, rz: .51, le: 34, re: 38 }, 'out'],
+    [.78, { py: -.088, ppit: 2, pyaw: 6, syaw: 17, spit: 4, hpit: 4, hrol: -2, shrug: 6,
+      lx: .19, ly: 1.38, lz: .39, le: 24, lr: 82, rx: -.45, ry: 1.49, rz: .35, re: 32, rr: 58 }, 'io'],
+    [1.18, { py: -.071, ppit: 2, pyaw: 8, syaw: 15, spit: 4, hpit: 8, shrug: 3,
+      lx: .095, ly: 1.45, lz: .29, le: 34, lr: 103, rx: -.37, ry: 1.38, rz: .59, re: 44, rr: 64 }, 'io'],
+    [1.78, { py: -.092, pz: .035, ppit: 3, pyaw: 7, syaw: 12, spit: 8, hpit: 16, hrol: -3,
+      lx: .10, ly: 1.40, lz: .34, le: 32, lr: 105, rx: -.40, ry: 1.14, rz: .53, re: 31, rr: 28 }, 'io']
   ],
 
   // Descarga los dos guanteletes uno contra otro. Los codos absorben el rebote.

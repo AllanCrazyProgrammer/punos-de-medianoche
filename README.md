@@ -95,7 +95,7 @@ El luchador en pie tiene su propia animación en `js/derribos.js`. Deja que el b
 | Luchador | Tras derribar al rival | Al caer a la lona | Sonido al recibir un golpe |
 |---|---|---|---|
 | Vukán | Abre las garras, enseña los colmillos y se inclina hacia el rival | Cae de rodillas, intenta alzarse y aúlla | Cuero y pelaje |
-| Neferkal | Cruza los antebrazos sobre el pecho | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
+| Neferkal | Recoge un puño sobre el pecho y señala la lona con el otro | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
 | Galvano | Choca los guanteletes y salta una chispa | Dos sacudidas, caída en bloque y una última descarga | Metal y arco eléctrico |
 | Farol | Se agacha y acerca el señuelo luminoso | La luz parpadea, se apaga y da dos coletazos | Agua y escamas |
 | Vesperia | Despliega las alas y recoge una mano al pecho | Intenta levantar el vuelo y pliega las alas al caer | Membrana y aleteo |
@@ -109,6 +109,12 @@ En **Ensayar nocaut**, selecciona a Vukán, gana con un golpe y deja abierto el 
 `js/vukan.js` define las poses, el movimiento de cámara y la orientación de cada ojo. El audio empieza con una inhalación a los 1,59 segundos del corte al ganador. `js/audio.js` carga `assets/vukan-aullido.mp3` cuando aparece el lobo y atenúa la música y las campanadas de los retos mientras suena. El control de efectos regula la voz de Vukán. El locutor tiene su propio volumen.
 
 El proceso de edición sube el tono de la vocal en dos impulsos, sin acelerar la respiración ni acortar el aullido. Para rehacer el audio desde la raíz, usa `python3 taller/aullido.py /ruta/a/aullido.wav` con la toma original de Sound, el banco de combate del proyecto, NumPy y FFmpeg. Para jugar basta el MP3 incluido.
+
+### Victoria de Neferkal
+
+En [Neferkal contra Vukán](http://localhost:8000/taller/vistas/elenco.html?yo=momia&rival=lobo), pulsa **Ensayar nocaut**. Cuando oigas «Fight!», pulsa **I** para lanzar un upper o **K** para un gancho. Durante la caída Neferkal sigue al rival con la mirada. Cuando gana, alza el puño izquierdo por fuera del tocado, cierra el derecho sobre el pectoral e inclina la cabeza.
+
+`momia_victoria` en `js/golpes.js` controla el saludo. `planoNeferkal` en `js/cam.js` deja sitio al puño y al marcador. En el corte a la cámara frontal, `js/actor.js` vuelve a colgar las vendas de los anclajes para que el cambio de posición no les dé impulso.
 
 ### Golpes y sonido
 
@@ -159,7 +165,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
 | `sincronia.py` | Comprueba la sincronía de las 42 parejas a 44,1 y 48 kHz y el sonido de respaldo si faltan archivos. Mide la mezcla de Web Audio antes de la salida al dispositivo |
 | `lona.py` | Esquivas, caídas por golpes, técnicas y poderes, reacción de las cuerdas, poses de derribo, encuadre de la cuenta y recuperación de los siete luchadores |
-| `victoria.py` | Victoria de Vukán por nocaut y decisión en ambos lados, campeonato, tono del aullido, mirada, paso de ataque, salida anticipada y silencio |
+| `victoria.py` | Nocaut, decisión y campeonato de Vukán y Neferkal. Comprueba el aullido, la mirada, el paso de ataque, la salida anticipada, el silencio y el recorrido de los puños y las vendas durante el saludo |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
@@ -173,7 +179,7 @@ Abre una de las escenas en Blender 5.2. Cada archivo incluye la malla, las textu
 
 | Escena | Identificador para exportar | Detalle editable |
 |---|---|---|
-| [Vukán](taller/modelos/blender/Vukan.blend) | `lobo` | Pelaje, cicatriz, colmillos, cadena articulada y puntas de las garras |
+| [Vukán](taller/modelos/blender/Vukan.blend) | `lobo` | Musculatura de los brazos, brazales, pelaje, cicatriz, colmillos, cadena articulada y puntas de las garras |
 | [Neferkal](taller/modelos/blender/Neferkal.blend) | `momia` | Media máscara, tocado articulado, cobra, pectoral y anclajes de las vendas |
 | [Galvano](taller/modelos/blender/Galvano.blend) | `galvano` | Monóculo, bobina, grapas y electrodos |
 | [Farol](taller/modelos/blender/Farol.blend) | `farol` | Aletas y cuatro huesos del señuelo |
@@ -188,7 +194,7 @@ Activa las superposiciones para ver los huesos. Para esculpir, selecciona el esq
 
 En la malla `cuerpo`, las claves de forma `tensionL` y `tensionR` contraen los brazos. La cabeza de Vukán tiene la clave `grunido`. En Neferkal, `sentencia` mueve a la vez la cabeza y la media máscara. Al esculpir una expresión, edita la clave correspondiente y conserva la posición de los ojos.
 
-En Vukán, `Peinado` y `Largo` controlan el pelo. El alfa del atributo `Tono` en la cabeza regula la cobertura de la pintura sobre el pelaje. En cada malla de garras, el grupo de vértices `Puntas` marca un vértice por garra para el inicio de cada estela.
+En Vukán, `Peinado` y `Largo` controlan el pelo. El alfa del atributo `Tono` en la cabeza y el cuerpo regula la cobertura de la pintura sobre el pelaje. Al cambiar la forma del brazo, ajusta también los mechones de `mechonC`, los grilletes y las placas de `brazales`. Cada mitad de los brazales está ligada a su antebrazo, `farmL` o `farmR`. En cada malla de garras, el grupo de vértices `Puntas` marca un vértice por garra para el inicio de cada estela.
 
 Los huesos `cadenaL` y `cadenaR` de Vukán y `nemesL` y `nemesR` de Neferkal permiten revisar la inercia de cada lado. En el ring, `js/actor.js` calcula su movimiento a partir de la velocidad del punto de apoyo. Para probar ambos lados, abre [Vukán contra Neferkal](http://localhost:8000/taller/vistas/elenco.html?yo=lobo&rival=momia) en el servidor local e intercambia los luchadores.
 

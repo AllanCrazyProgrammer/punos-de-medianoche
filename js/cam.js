@@ -32,6 +32,23 @@ function planoCuenta(P, L, caida, asp) {
   return { f: 2 * THREE.MathUtils.radToDeg(Math.atan(h)), x: (der + izq) / (4 * h * asp), y: -(sup + inf) / (4 * h) };
 }
 
+// Durante el saludo el puño sube por encima del tocado. Reservar también
+// el ancho de ambos codos y dejar sitio al marcador cuando aparezca.
+function planoNeferkal(cam, a, gloria) {
+  const s = a.rig.k * a.rig.s, t = a.mt;
+  const gira = THREE.MathUtils.smoothstep(t, .15, 2.65);
+  const datos = gloria ? 1 : THREE.MathUtils.smoothstep(t, 1.68, 2.74);
+  const ang = -.22 - .18 * (1 - gira) * cam.red;
+  const alto = Math.max(2.77 - .58 * gira, 1.79 / cam.asp);
+  const f = 36, d = s * alto / (2 * Math.tan(f * Math.PI / 360));
+  const alza = THREE.MathUtils.smoothstep(t, .55, 1.22) * (1 - THREE.MathUtils.smoothstep(t, 1.9, 2.6));
+  const L = a.base.clone().add(V(0, (1.27 + .26 * gira + .12 * alza) * s, .1 * s));
+  const P = a.base.clone().add(V(d * Math.sin(ang), (.87 + .22 * gira) * s, d * Math.cos(ang)));
+  const x = -.20 * datos * THREE.MathUtils.smoothstep(cam.asp, .82, 1.32);
+  const y = (.06 - .10 * THREE.MathUtils.smoothstep(cam.asp, .50, .96)) * datos;
+  return { P, L, f, k: 10, x, y };
+}
+
 export class Cam {
   constructor() { this.c = new THREE.PerspectiveCamera(42, 1, .05, 80); this.m = 'menu'; this.t = 0; this.p = V(0, 1.6, 4); this.l = V(0, 1.2, 0); this.f = 42; this.sh = 0; this.shT = 0; this.asp = 1; this.red = 1; this.f3 = null; this.k = 6; this.inset = { x: 0, y: 0 }; }
   size(w, h) { this.asp = w / h; this.w = w; this.h = h; this.c.aspect = this.asp; this.c.updateProjectionMatrix(); }
@@ -41,6 +58,7 @@ export class Cam {
   goal(F, solo) { // destino: posicion, mira, campo
     const ganador = this.m === 'victoria' ? F?.aJ : this.m === 'victoriaR' ? F?.aR : solo;
     if (ganador?.move === victoriaVukan) return planoVukan(this, ganador, !F);
+    if (ganador?.move?.corona) return planoNeferkal(this, ganador, !F);
     const v = this.asp < .8, m = this.m, J = F && F.aJ, R = F && F.aR, t = this.t; const P = V(), L = V(); let f = 42, k = 7, x = 0, y = 0;
     const base = () => { const hR = F ? F.cr.alto : 2.05, e = (hR - 2.05); if (v) { P.set(0, 2.10 + e * .3, 3.05); L.set(0, 1.12 + e * .4, -.5); f = 50 + Math.max(0, .52 - this.asp) * 34; } else { const s = Math.min(1, Math.max(0, (this.asp - .8) / .8)); P.set(0, 1.98 + e * .3, 2.42 - .06 * s); L.set(0, 1.235 + e * .5, -.62); f = 47 - 6 * s; } if (F && F.vista) { const q = F.vista, a = (P.z - q.zr) / (P.z - q.zj), y = (q.yj * a - q.yr) / (a - 1); P.y = Math.min(Math.max(P.y, y), P.y + .62);
       // la cara del rival queda siempre por debajo del marcador

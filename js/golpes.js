@@ -105,6 +105,38 @@ both('muerde', { hand: 'h', hit: .17, aim: [.08, .27], keys: [
   [.34, { spit: 34, py: -.12, pz: .20, ppit: 8, hpit: -4, hyaw: 30, hrol: 20, jaw: 4, lx: .36, ly: 1.48, lz: .60, rx: -.36, ry: 1.48, rz: .60, le: 60, re: 60, lfz: .52 }, 'io'], [.60, {}, 'io']] });
 
 // ------------------------------------------------ Neferkal: rigido, pesado, vendas que llegan lejos
+// Saludo del faraón. El primer tiempo admite el derribo desde cualquiera
+// de las dos guardias. El puño que sube rodea el nemes por fuera.
+const plantado = { lfx: .21, lfz: .16, lfr: 9, rfx: -.23, rfz: -.14, rfr: -16, ppit: 2, pyaw: -6, hrol: 0, jaw: 1 };
+const sello = { ...plantado, rx: -.095, ry: 1.40, rz: .32, re: 32, rr: 102 };
+def('momia_victoria', {
+  hold: 1, still: 1, corona: 1,
+  keys: [
+    [.42, { ...plantado, py: -.105, syaw: 8, spit: 8, hpit: 16, shrug: 2,
+      lx: .36, ly: 1.15, lz: .34, le: 29, lr: 30, rx: -.35, ry: 1.16, rz: .32, re: 28, rr: 32 }, 'io'],
+    [.86, { ...sello, py: -.065, syaw: 12, spit: 4, hpit: 6, shrug: 5,
+      lx: .54, ly: 1.45, lz: .38, le: 45, lr: 57, jaw: 6 }, 'io'],
+    [1.36, { ...sello, py: -.022, syaw: 5, spit: -2, hpit: -10, hyaw: 8, shrug: 9,
+      lx: .39, ly: 2.07, lz: .18, le: 35, lr: 10, jaw: 12 }, 'io'],
+    [1.92, { ...sello, py: -.03, syaw: 5, spit: -2, hpit: -8, hyaw: 6, shrug: 7,
+      lx: .38, ly: 2.05, lz: .17, le: 36, lr: 12, jaw: 5 }, 'io'],
+    [2.57, { ...sello, py: -.055, syaw: 9, spit: 1, hpit: 8, hyaw: -8, shrug: 4,
+      lx: .43, ly: 1.90, lz: .29, le: 44, lr: 24 }, 'io'],
+    [3.15, { ...sello, py: -.047, syaw: 9, spit: 0, hpit: 3, hyaw: -11, shrug: 5,
+      lx: .42, ly: 1.94, lz: .26, le: 43, lr: 20 }, 'io']
+  ],
+  rostro(t, g, I, p, K) {
+    const alza = THREE.MathUtils.smoothstep(t, .55, 1.32) * (1 - THREE.MathUtils.smoothstep(t, 1.9, 2.57));
+    g.fill(0);
+    g[I.ciL] = g[I.ciR] = -.83;
+    g[I.ja] = -.35 + .92 * alza;
+    g[I.lu] = 1.14 + .62 * alza;
+    const aire = .7 * Math.sin(t * 2.1);
+    p[K.shrug] += aire;
+    p[K.ly] += .009 * aire;
+    p[K.ry] += .007 * aire;
+  }
+});
 // La venda anuncia el golpe con la mano alta. Conserva algo de alcance al soltarla.
 par('momia', 'jab', { rostro: sentencia, hand: 'l', hit: .17, lejos: .25, aim: [.08, .245], keys: [
   [.085, { lx: .40, ly: 1.82, lz: .14, le: 49, lr: 12, syaw: 27, pyaw: 13, spit: -4, pz: -.098, hpit: 4, py: -.105, hrol: 13, shrug: 6, jaw: 0 }, 'out'],

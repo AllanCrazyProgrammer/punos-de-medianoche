@@ -50,6 +50,15 @@ export class Actor {
     if (meta.cintas) for (const c of meta.cintas) this.ribbons.push(new Ribbon(this.ch, c));
     if (meshes.ropeHint) { }
   }
+  // Las vendas conservan su inercia en coordenadas del mundo. Al cambiar
+  // de esquina de golpe, la tela debe partir de los nuevos anclajes.
+  reiniciaTela() {
+    for (const r of this.ribbons) r.init = false;
+    for (const p of this.colgantes || []) {
+      p.listo = false;
+      p.vx = p.vz = 0;
+    }
+  }
   play(move, { speed = 1, aim = null, onEnd = null, blend = 0 } = {}) {
     if (this.lu) this.lq.copy(this.lu); // lo que el cuerpo ya se habia lanzado se conserva y se va soltando
     // El seguimiento de la caída se aplica después de muestrear la pose.
@@ -387,6 +396,15 @@ class Ribbon {
         d.addScaledVector(eje, -t);
         const radio = (.105 + .10 * t) * s;
         if (d.lengthSq() < radio * radio) p[i].copy(pecho).addScaledVector(eje, t).add(d.setLength(radio));
+      }
+    }
+    // Cuando el puño sube deprisa, las cuatro pasadas anteriores pueden
+    // dejar el lino estirado, sobre todo a 30 FPS. Tensarlo desde el broche.
+    if (A.personaje === 'momia') {
+      const limite = seg * 1.025;
+      for (let i = 1; i < n; i++) {
+        const d = v1.subVectors(p[i], p[i - 1]);
+        if (d.lengthSq() > limite * limite) p[i].copy(p[i - 1]).add(d.setLength(limite));
       }
     }
     const w = this.w * s; for (let i = 0; i < n; i++) { const t = v1.copy(p[Math.min(i + 1, n - 1)]).sub(p[Math.max(i - 1, 0)]).normalize(), sd = v2.set(Math.cos(i * .35 + this.l0.x * 9), .1, Math.sin(i * .35 + this.l0.x * 9)); sd.addScaledVector(t, -sd.dot(t)).normalize(); const ww = w * (i === n - 1 ? .55 : 1); this.pos.setXYZ(i * 2, p[i].x + sd.x * ww, p[i].y + sd.y * ww, p[i].z + sd.z * ww); this.pos.setXYZ(i * 2 + 1, p[i].x - sd.x * ww, p[i].y - sd.y * ww, p[i].z - sd.z * ww); const nn = v3.crossVectors(sd, t); this.nor.setXYZ(i * 2, nn.x, nn.y, nn.z); this.nor.setXYZ(i * 2 + 1, nn.x, nn.y, nn.z); } this.pos.needsUpdate = this.nor.needsUpdate = true;

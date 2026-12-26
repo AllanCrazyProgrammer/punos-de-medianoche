@@ -223,8 +223,10 @@ async function abre(id, todo) {
 }
 async function gloria(yo) {
   if (game.f) termina(); game.pan = 'gloria'; const c = CHARS[yo]; au.music('menu'); pon(''); cam.sx = -.62; const a = await escena(yo, yo, 'menu'); if (!a) return; S.win(); a.play(M[yo + '_victoria'] || M.victoria); a.wingT = 1;
-  if (a.move === victoriaVukan) {
+  if (a.move === victoriaVukan || a.move.corona) {
     a.cara?.suelta(); cam.snap = 1;
+  }
+  if (a.move === victoriaVukan) {
     a.cola = [{ t: RESPIRO, f: () => S.victoriaLobo() }, { t: APOYO, f: () => S.paso('lobo', 1.3) }];
   }
   const faltan = ['lobo', ...ORDEN].filter(x => !escalera(x).every(r => (prog.vence[x] || {})[r])).length;

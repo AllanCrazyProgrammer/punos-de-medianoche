@@ -322,17 +322,19 @@ export class Fight {
     this.en(.5, () => {
       if (gana) {
         this.aJ.facing = 1; this.aJ.base.set(0, 0, .25); this.aJ.pv.set(0, 0, 0);
+        this.aJ.reiniciaTela();
         this.aR.base.z -= .75;
         if (por !== 'nocaut') this.aR.base.x = .9;
       } else this.aJ.base.x = -.5;
       this.cam.modo(gana ? 'victoria' : 'victoriaR');
-      if (vukan) {
-        // El contraplano del aullido atraviesa el lugar del rival.
+      const victoria = gana ? this.mJ('victoria') : this.mR('victoria');
+      if (vukan || victoria.corona) {
+        // Los contraplanos del ganador atraviesan el lugar del rival.
         (gana ? this.aR : this.aJ).root.visible = false;
         this.cam.snap = 1;
         A.cara?.suelta();
       } else this.cara(A, 'triunfo', { d: 1e9, a: .15, pri: 9 });
-      A.play(gana ? this.mJ('victoria') : this.mR('victoria'));
+      A.play(victoria);
       if (A.ch.meshes.alaL) A.wingT = 1;
     });
     if (vukan) {
