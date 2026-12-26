@@ -30,7 +30,18 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 | Pausa | Esc o P | Botón de arriba |
 | Ver el nocaut y volver al resultado | R y Esc | Ver repetición y Volver |
 
-También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
+Un control de consola funciona con solo conectarlo, por Bluetooth o con cable, en la computadora y en la aplicación de Android. Pelea y recorre los menús, y las guías cambian a sus letras. Si tocas la pantalla regresan los botones; si presionas algo en el control, se quitan. La parte del juego es `js/control.js`.
+
+| Acción | Xbox | PlayStation |
+|---|---|---|
+| Esquivar y agacharse | Cruz o palanca izquierda | Cruz o palanca izquierda |
+| Guardia | LB, LT o ↑ | L1, L2 o ↑ |
+| Jab, gancho, cuerpo, upper | X, B, A, Y | □, ○, ✕, △ |
+| Técnica y poder | RB y RT | R1 y R2 |
+| Pausa | Menú | Options |
+| Elegir y volver en los menús | A y B | ✕ y ○ |
+
+En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
 ### Ensayo de golpes
 
@@ -166,6 +177,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `escalera.py` | La cartelera desde cero hasta el final |
 | `pantallas.py` | Pelea del día, noche sin fin, pausas y premios |
 | `toques.py`, `entrenamiento.py` | Botones, gestos y el entrenamiento, con toques reales |
+| `control.py` | Un control de mentira: golpes, menús, letras de cada marca, conectarlo y desconectarlo |
 | `dos_aparatos.py` | Una pelea entre dos páginas con una sala fingida |
 | `en_linea.py` | Buscar rival, unirse, pelear y perder la señal, con el servidor corriendo en la computadora |
 | `compara.py` | La misma pelea en dos versiones, para saber si un cambio movió algo de más |

@@ -16,7 +16,7 @@ export class Mandos {
     this.dedo = new Map(); this.toque = new Map(); this.ed = 0; this.P = {}; this.marcas = [0, 1].map(() => { const e = document.createElement('div'); e.className = 'tq'; e.innerHTML = '<i></i>'; $('#tacto').append(e); return e; }); this.escucha();
   }
   get m() { return this.prog().aj.man; }
-  get gestos() { return this.tactil && this.m.modo === 'gestos'; }
+  get gestos() { return this.tactil && !document.body.classList.contains('mando') && this.m.modo === 'gestos'; }
   get ori() { const r = this.capa.getBoundingClientRect(); return r.width / r.height < .8 ? 'alto' : 'ancho'; }
   // ---- lugares
   porDefecto(w, h, t) {
