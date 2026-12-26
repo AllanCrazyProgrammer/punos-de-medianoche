@@ -25,7 +25,7 @@ async () => {
   AudioBufferSourceNode.prototype.start = function(...args) {
     if (this.buffer && this.buffer.duration > 7 && this.buffer.duration < 7.2) {
       voces.push({ t: (juego.api.solo || (juego.f.gana ? juego.f.aJ : juego.f.aR)).mt,
-                   ritmo: this.playbackRate.value, fuente: this });
+                   ritmo: this.playbackRate.value, fuente: this, inicio: args[1], largo: args[2] });
     }
     return inicio.apply(this, args);
   };
@@ -152,11 +152,45 @@ def nocaut_neferkal(j, gana, fps):
     print('Nocaut de Neferkal como', 'jugador' if gana else 'rival', fps, 'FPS')
 
 
+def repite_aullido(j):
+    j.js("juego.api.prog().elegido = 'lobo'")
+    j.pelea('momia', "{practica:'libre', reglas:{caidasR:1}}")
+    j.js("""() => {
+      voces.length = 0;
+      const f = juego.f, pipe = juego.api.pipe, render = pipe.render;
+      try {
+        pipe.render = () => {};
+        f.R.espera = f.R.sinG = 90;
+        f.poseGuardia();
+        for (let i=0;i<60;i++) juego.avanza(1/60);
+        f.practica = null; f.R.hp = 1; f.input('upper'); f.input('upper', false);
+        for (let i=0;i<700 && !document.querySelector('#verNocaut');i++) juego.avanza(1/60);
+      } finally { pipe.render = render; }
+    }""")
+    assert j.js('voces.length === 1 && !!document.querySelector("#verNocaut")')
+    # El reloj de Web Audio sigue siendo real aunque se avance el juego a mano.
+    j.g.wait_for_function("voces[0].fuente.context.currentTime > .25")
+    antes = j.js('cortes')
+    j.js("document.querySelector('#verNocaut').click()")
+    desde = j.js('juego.f.repeticion.voz')
+    assert desde is not None and 0 <= desde < 7
+    assert j.js('cortes') == antes + 1
+    t = j.js('juego.f.aJ.mt')
+    j.paso(1.6)
+    assert j.js('juego.f.aJ.mt') == t and j.js('voces.length') == 1
+    j.js("document.querySelector('#volverNocaut').click()")
+    assert j.js('voces.length === 2 && voces[1].t === juego.f.aJ.mt')
+    assert abs(j.js('voces[1].inicio - voces[0].inicio') - desde) < .001
+    assert abs(j.js('voces[0].largo - voces[1].largo') - desde) < .001
+    print('Aullido reanudado en el punto de salida de la repetición')
+
+
 def prueba():
     j = Juego(1280, 720, ls=avance(aj={'cal': 'media', 'mus': 0, 'son': 90, 'loc': 0}))
     try:
         j.trae(A='audio', V='vukan', K='rig.K')
         j.js(INICIO)
+        repite_aullido(j)
         fin(j, True, 'nocaut', 60)
         nocaut_neferkal(j, False, 60)
         j.g.set_viewport_size({'width': 390, 'height': 844})

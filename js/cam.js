@@ -4,7 +4,7 @@ import { miraVukan, planoVukan, victoriaVukan } from './vukan.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // En el plano lateral la longitud de una caída cambia mucho entre rivales.
 // Medir las siluetas en el plano de cámara antes de decidir cuánto abrir.
-function planoCuenta(P, L, caida, asp) {
+export function limitesCuenta(P, L, caida) {
   const eje = V().subVectors(L, P).normalize();
   const derecha = V(-eje.z, 0, eje.x).normalize(), arriba = V().crossVectors(derecha, eje);
   const p = V();
@@ -18,6 +18,7 @@ function planoCuenta(P, L, caida, asp) {
   for (const a of [caida.a, caida.enPie]) {
     const s = a.rig.k * a.rig.s;
     incluye(a.headC(p), .24 * s);
+    if (a.jin && a.rig.cal.v > .25) incluye(a.ch.bones.head.localToWorld(p.copy(a.rig.cal.d)), .19 * s);
     incluye(a.world('pelvis', p), .20 * s);
     incluye(a.world('neck', p), (a.jin ? .35 : .22) * s);
     if (a.lure) incluye(a.world('luz3', p), .075 * s);
@@ -28,6 +29,10 @@ function planoCuenta(P, L, caida, asp) {
       incluye(a.world('foot' + lado, p), .125 * s);
     }
   }
+  return { izq, der, inf, sup };
+}
+function planoCuenta(P, L, caida, asp) {
+  const { izq, der, inf, sup } = limitesCuenta(P, L, caida);
   const h = Math.max(.38, (der - izq) / (1.76 * asp), (sup - inf) / 1.44);
   return { f: 2 * THREE.MathUtils.radToDeg(Math.atan(h)), x: (der + izq) / (4 * h * asp), y: -(sup + inf) / (4 * h) };
 }

@@ -65,6 +65,7 @@
   #golpes {display:grid;grid-template-columns:1fr 1fr;margin:17px auto;width:min(100%,346px);text-align:left;gap:9px}
   #golpes span {font-size:19px}
 }
+@media (max-width:940px) { #atajos {gap:10px} #atajos button {font-size:17px;gap:4px} }
 @media (pointer:coarse),(max-width:740px) {
   #atajos button {display:none}
   #atajos {padding:4px 10px;bottom:calc(5px + var(--sb))}
@@ -107,7 +108,7 @@
     <div id="acciones">
       <button id="libre">Practicar golpes</button><button id="nocaut">Ensayar nocaut</button><button id="pelea">Contra la máquina</button>
     </div>
-    <p id="nota" role="status">Elige a los luchadores en los retratos. Para el nocaut, espera a oír «Fight!» y conecta un gancho (K) o un upper (I).<br>El ensayo silencia la música y deja intacta tu partida.</p>
+    <p id="nota" role="status">Al oír «Fight!», prueba un golpe o el poder (O). En el resultado, pulsa «Ver repetición».<br>El ensayo silencia la música y deja intacta tu partida.</p>
   </article>
 </main>
 <script type="module">
@@ -161,7 +162,7 @@ async function entra(modo) {
     p.elegido = yo.value; p.aj.mus = 0;
     history.replaceState(null, '', url);
     const opciones = libre ? { practica:'libre', reglas:{ furiaJ:3 } }
-      : nocaut ? { reglas:{ caidasR:1 } } : { breve:true };
+      : nocaut ? { reglas:{ caidasR:1, furiaJ:3 } } : { breve:true };
     opciones.modo = 'ensayo';
     opciones.fin = (gana, por, resumen) => {
       const resultado = gana ? 'Victoria' : 'Derrota', causa = por === 'nocaut' ? por : 'decisión';
@@ -178,7 +179,9 @@ async function entra(modo) {
         f.R.sinG = Infinity; f.poseGuardia();
       }
       if (nocaut) {
-        // El último punto de vida se disputa con los mismos golpes y reglas del ring.
+        // En el ensayo también se puede ver el último anillo con un jab o
+        // un golpe al cuerpo. Las peleas conservan la resistencia de Tizón.
+        if (f.idR === 'tizon') f.anillo = d => d;
         f.R.hp = 1; f.ui.vida();
         f.planea = () => { f.R.espera = Infinity; };
       }
@@ -186,7 +189,8 @@ async function entra(modo) {
     if (!window.juego.listo) return;
     const bar = document.createElement('nav');
     bar.id = 'atajos'; bar.setAttribute('aria-label', 'Ensayo de golpes');
-    bar.innerHTML = golpes('button') + '<a>Cambiar pareja</a>';
+    const poder = '<button data-t="poder"><kbd>O</kbd>Poder</button>';
+    bar.innerHTML = golpes('button') + (nocaut || libre ? poder : '') + '<a>Cambiar pareja</a>';
     bar.querySelector('a').href = url;
     bar.onclick = e => {
       const t = e.target.closest('button')?.dataset.t;

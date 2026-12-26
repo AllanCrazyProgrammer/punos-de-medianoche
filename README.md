@@ -26,8 +26,9 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 | Agacharse | ↓ o S | Botón, o deslizar hacia abajo |
 | Guardia | ↑ o W | Botón, o dejar el pulgar izquierdo quieto |
 | Jab, gancho, cuerpo, upper | J K L I, o Z X C V | Botones, o tocar y deslizar con el pulgar derecho |
-| Técnica y poder | U y Espacio | Botones, o deslizar el pulgar izquierdo hacia arriba |
+| Técnica y poder | U para la técnica, Espacio u O para el poder | Botones, o deslizar el pulgar izquierdo hacia arriba |
 | Pausa | Esc o P | Botón de arriba |
+| Ver el nocaut y volver al resultado | R y Esc | Ver repetición y Volver |
 
 También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
@@ -36,7 +37,7 @@ También funciona con control. En el celular se escoge entre botones y solo gest
 Abre [el ensayo local](http://localhost:8000/taller/vistas/elenco.html) con el servidor en marcha. Toca los retratos para elegir a los dos luchadores. La flecha doble intercambia sus puestos.
 
 - **Practicar golpes** deja al rival sin guardia. Empiezas con la furia llena y puedes repetir los golpes sin límite de tiempo.
-- **Ensayar nocaut** presenta a la pareja con el locutor en inglés. Al oír «Fight!», pulsa **K** o **I** para derribar al rival de un golpe. La primera caída decide el combate.
+- **Ensayar nocaut** presenta a la pareja con el locutor en inglés y te da la furia completa. Al oír «Fight!», pulsa **J**, **K**, **L**, **I** o **O**. La primera caída decide el combate. Solo en este ensayo, hasta un golpe ligero apaga el último anillo de Tizón.
 - **Contra la máquina** abre una pelea con defensa, esquivas, contraataques y cuenta en la lona.
 
 Puedes probar los siete personajes sin música. El ensayo funciona sin entrar en la sala en línea y sin leer ni guardar el avance de la campaña. Pulsa **Cambiar pareja** para volver al selector.
@@ -88,11 +89,13 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los dem
 
 Los pasos laterales y las agachadas de `js/defensas.js` conservan los mismos controles para todo el elenco. Cuando el rival esquiva, el guante sigue hacia donde estaba antes de moverse. Un golpe a destiempo puede encontrarlo de regreso. Al recibir un impacto, el cuello, la cadera y los brazos reaccionan según el lado, la fuerza, la altura y el peso del luchador.
 
+`js/nocauts.js` combina la trayectoria del golpe decisivo con el peso, los apoyos y los gestos de quien cae. El jab provoca dos pasos en falso. El gancho gira la cabeza y derriba al rival de costado, según la mano que conectó. El uppercut lo levanta y lo deja de espaldas. Un golpe al cuerpo lo dobla de rodillas. Cada poder tiene una entrada propia según el atacante.
+
 `js/lona.js` sincroniza el movimiento del esqueleto con la caída, el ruido de la lona y la vibración de las cuerdas. Para incorporarte durante la cuenta, pulsa repetidamente cualquier botón o toca la pantalla. En una pelea normal el árbitro cuenta hasta diez. Algunos retos terminan con la primera caída.
 
 El luchador en pie tiene su propia animación en `js/derribos.js`. Deja que el brazo termine el golpe, sigue la caída con la mirada y mantiene su postura durante la cuenta. Cuando el rival se incorpora, vuelve a la guardia. En un duelo puedes interrumpir la pose con una provocación. La cámara usa la posición de ambos cuerpos para encuadrar la lona tanto en horizontal como en vertical.
 
-| Luchador | Tras derribar al rival | Al caer a la lona | Sonido al recibir un golpe |
+| Luchador | Tras derribar al rival | Al caer por un jab | Sonido al recibir un golpe |
 |---|---|---|---|
 | Vukán | Abre las garras, enseña los colmillos y se inclina hacia el rival | Cae de rodillas, intenta alzarse y aúlla | Cuero y pelaje |
 | Neferkal | Recoge un puño sobre el pecho y señala la lona con el otro | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
@@ -101,6 +104,12 @@ El luchador en pie tiene su propia animación en `js/derribos.js`. Deja que el b
 | Vesperia | Despliega las alas y recoge una mano al pecho | Intenta levantar el vuelo y pliega las alas al caer | Membrana y aleteo |
 | Maestro Umbra | Hace una reverencia y extiende un guante hacia la lona | Se agrieta la máscara y se inclina en una reverencia | Máscara resquebrajada |
 | Tizón | Alza la calabaza encendida y la acerca al caído | Busca a tientas la calabaza que rueda por la lona | Corteza hueca y brasas |
+
+### Repetir el nocaut
+
+Cuando ganes o pierdas por nocaut, pulsa **Ver repetición** o **R** en el resultado. Verás el contacto a cámara lenta y el aterrizaje desde otra posición. Pulsa **Volver** o **Esc** para salir antes. Puedes repetir la jugada cuantas veces quieras hasta dejar el resultado. Con un mando, elige el botón con la cruceta y confirma con A. Para volver, pulsa A, B o Inicio. Las peleas decididas por puntos no tienen repetición.
+
+`js/repeticion.js` guarda en memoria hasta 210 muestras recientes de ambos esqueletos, los gestos y los accesorios. Marca el instante del último impacto y la llegada a la lona con el reloj del combate. Una segunda cámara reproduce e interpola esas poses mientras la partida queda en pausa. El sonido y las partículas acompañan los dos contactos. La repetición se descarta al dejar la pelea y no se envía por la red.
 
 ### Victoria de Vukán
 
@@ -165,6 +174,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
 | `sincronia.py` | Comprueba la sincronía de las 42 parejas a 44,1 y 48 kHz y el sonido de respaldo si faltan archivos. Mide la mezcla de Web Audio antes de la salida al dispositivo |
 | `lona.py` | Esquivas, caídas por golpes, técnicas y poderes, reacción de las cuerdas, poses de derribo, encuadre de la cuenta y recuperación de los siete luchadores |
+| `nocauts.py` | Los cuatro golpes y los poderes desde ambas esquinas, contacto, encuadre, sonido, salida y conservación del resultado a 30, 60 y 120 FPS. Con `--todos` prueba los 42 cruces |
 | `victoria.py` | Nocaut, decisión y campeonato de Vukán y Neferkal. Comprueba el aullido, la mirada, el paso de ataque, la salida anticipada, el silencio y el recorrido de los puños y las vendas durante el saludo |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |

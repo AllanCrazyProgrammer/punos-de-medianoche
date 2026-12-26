@@ -94,6 +94,9 @@ export class Duelo extends Fight {
   // ---- por cuadro
   update(rdt) {
     this.canal.tic(rdt); for (const m of this.canal.lee()) this.oye(m);
+    // Una confirmación puede llegar entre dos muestras del historial.
+    // El reloj de la pelea todavía corresponde al último cuadro visible.
+    if (this.J.impacto?.t === this.t || this.R.impacto?.t === this.t) this.repeticion.graba();
     const e = this.canal.est, R = this.R, J = this.J; if (e) { if (e.q >= this.canal.env && !['cae', 'sube'].includes(R.estado) && !(e.hp <= 0)) { if (Math.abs(R.hp - e.hp) > .05) { R.hp = e.hp; this.ui.vida(); } if (this.casi && e.hp > 0 && this.t - this.casi > .3) this.casi = 0; } R.st = e.st; R.furia = e.fu; if (e.rl !== undefined && !this.manda_ && this.fase === 'pelea') { const q = e.rl - this.reloj; if (Math.abs(q) > .8) this.reloj = e.rl; else this.reloj += q * .05; } }
     super.update(rdt); const gu = J.estado === 'guardia' ? 1 : 0; if (gu !== this._gu) { this._gu = gu; this.di('gu', { v: gu }); }
     const L = { hp: +J.hp.toFixed(2), st: Math.round(J.st), fu: +J.furia.toFixed(2) }; if (this.manda_) L.rl = +this.reloj.toFixed(2); this.canal.late(L);
@@ -155,6 +158,7 @@ export class Duelo extends Fight {
       if (m.r === 'c') { this.stats.contras++; S.counter(); this.ui.aviso('¡Contragolpe!', 'oro'); this.furia(.45); this.cara(A, 'risa', { d: .9, a: .10, pri: 1 }); if (this.cj === CHARS.vesperia) this.cura(6); } else if (m.r === 'r') { this.ui.aviso('¡Rompiste su guardia!', 'oro'); this.furia(.2); } else if (!sec) this.furia(.08);
       if (m.hp <= 0) return; if (m.v > 0 && ult) this.castigo(m.v, m.n, m.m, m.i); else if (R.estado !== 'aviso' && R.estado !== 'golpea') this.setR('espera'); if (q.T.sp === 'vendas') { this.fx.whipT = this.fx.whipL = m.v + .2; }
     } else if (m.r === 'b') {
+      this.impacto(R, t, p, q.s, sec);
       if (activo) { tras(.34); this.rebote(A, q.mv.both || q.mv.hand === 'h' ? 'C' : J.hd); this.trailJ = 0; } S.block(this.idJ, J.hd, t, this.idR); this.fx.block(p); this.aR.bloquea(t, q.s || J.lado, .9); A.comprime(J.hd, .6, q.mv); this.hitstop(.035); this.cam.shake(.18); this.stats.fallos++; this.cadT = this.t; this.cara(this.aR, 'aprieta', { d: .30, a: .02, s: .14, pri: 1 });
     } else if (m.r === 'x') { this.stats.fallos++; tras(.30); }
     else { // me esquivó, me paró o me lo regresó
@@ -208,6 +212,7 @@ export class Duelo extends Fight {
     this.arena.light(p, '#ffe3c6', .4); this.cam.golpe(.25 + .35 * fz + (f & 1 ? .5 : 0)); this.hitstop(.03 + .05 * fz); this.cam.shake(.25 + .45 * fz + (f & 1 ? .4 : 0)); const pf = this.pipe.fx; pf.hurt = Math.min(1, Math.max(pf.hurt, .28 + .30 * fz)); pf.chroma = Math.max(pf.chroma, .7 * fz); this.arena.shake = Math.max(this.arena.shake, .8 * fz); this.vib(fz > .8 ? [30, 20, 30] : 18);
     if (!(f & 4)) this.reacciona(A, f & 2 ? 'cuerpo' : t, sg);
     A.absorbe(t, sg, fz * (f & 1 ? 1.25 : 1), f & 2);
+    this.impacto(J, f & 2 ? 'cuerpo' : t, p, sg);
     this.duelen(A, low ? 'cuerpo' : up || !sg ? 'upper' : 'gancho', sg, 1, f & 2 ? { abajo: 1 } : null); this.stats.recibidos++; this.furia(.03 + .02 * fz); this.hJ.golpe(low ? 'T' : up || !sg ? 'C' : sg < 0 ? 'R' : 'L', d * this.cj.def / J.max); this.duele(d * this.cj.def);
   }
   duele(d, blo) { const J = this.J, n0 = Math.ceil(J.hp / J.max * 7 - 1e-4); J.hp = Math.max(0, J.hp - d); if (this.idJ === 'tizon' && J.hp > 0) { const q = n0 - Math.ceil(J.hp / J.max * 7 - 1e-4); if (q > 0) { this.furia(.12 * q); J.brasa = 1; } } this._d = d; this.R.dano += d; this.ui.vida(blo); if (J.hp <= 0) this.pend = 1; }
@@ -253,7 +258,7 @@ export class Duelo extends Fight {
     if (ev && a.e.includes(ev)) { this.esquive(a, J.t < (this.cj === CHARS.farol ? .22 : .175), mas); return; }
     if (e === 'guardia' && a.b < 1) {
       if (J.t < .17 && J.par) { this.parada(a, mas); return; }
-      if (J.st > 0) { S.block(this.idR, R.sd, a.tipo || TIPO[a.m], this.idJ); this.fx.block(this.pg(), 1); this.aJ.bloquea(a.tipo || TIPO[a.m] || 'jab', a.s || 0, Math.min(1.4, .7 + a.d / 26)); if (!a.sinMano) this.rebote(this.aR, R.mv && (R.mv.both || R.mv.hand === 'h') ? 'C' : R.sd || 'L', .4); else if (a.sp === 'lanza' || a.sp === 'regresa') this.fu.rebotaCal(1); this.trailR = 0; this.cara(this.aJ, 'aprieta', { d: .3, a: .02, pri: 1 }); this.setJ('guardia'); J.t = .3; this.cuentaR('cubre', a); this.duele(a.d * a.b * this.cj.def, 1); J.st = Math.max(0, J.st - 5 - a.d * .85); this.cam.shake(.35); this.hitstop(.03); this.furia(.03); this.setR('recupera'); R.rec = mas ? .08 : .24; this.responde(a, 'b'); if (J.st <= 0) this.agota(); return; }
+      if (J.st > 0) { S.block(this.idR, R.sd, a.tipo || TIPO[a.m], this.idJ); this.fx.block(this.pg(), 1); this.aJ.bloquea(a.tipo || TIPO[a.m] || 'jab', a.s || 0, Math.min(1.4, .7 + a.d / 26)); if (!a.sinMano) this.rebote(this.aR, R.mv && (R.mv.both || R.mv.hand === 'h') ? 'C' : R.sd || 'L', .4); else if (a.sp === 'lanza' || a.sp === 'regresa') this.fu.rebotaCal(1); this.trailR = 0; this.cara(this.aJ, 'aprieta', { d: .3, a: .02, pri: 1 }); this.setJ('guardia'); J.t = .3; this.cuentaR('cubre', a); this.registraRecibido(a, this.pg()); this.duele(a.d * a.b * this.cj.def, 1); J.st = Math.max(0, J.st - 5 - a.d * .85); this.cam.shake(.35); this.hitstop(.03); this.furia(.03); this.setR('recupera'); R.rec = mas ? .08 : .24; this.responde(a, 'b'); if (J.st <= 0) this.agota(); return; }
     }
     this.entra(a, e, e === 'guardia', mas);
   }
@@ -307,7 +312,7 @@ export class Duelo extends Fight {
   finPoder() { const J = this.J; this.sec = null; J.inv = 0; this.amb.dark = this.amb.sand = this.amb.water = 0; this.aJ.wingT = 0; if (this.cam.m === 'poder') this.plano(0); }
   suPoder() { // viene la tanda: a defenderse
     this.yaPelea(); if (this.fase !== 'pelea') return; if (this.sec) { this.choque(); return; } const R = this.R, A = this.aR, id = this.idR; if (this.mio) { this.quitaMio(1); if (['carga', 'suelta'].includes(this.J.estado)) { this.setJ('libre'); this.aJ.stop(); } } if (this.ven) { if (this.ven.mia) this.ven = null; else this.libera(); } this.fu.limpia(); this.corta(); this.fila.length = 0; this.nop = 1; this.nopD = 2; this.setR('prepara'); this.cub = 0; this.ui.especialR(this.cr.poder[0]); this.cara(A, 'coraje', { d: .45, a: .10, s: .1, pri: 1, sigue: () => this.cara(A, 'grito', { d: .9, a: .1, s: .3, pri: 1 }) }); this.arena.excite = 1;
-    A.play(id === 'lobo' ? M.aullido : id === 'vesperia' ? M.rugido : this.mR('invoca'), { speed: 1.35 }); this.ambienta(id, A, 0); const L = PODER[id].map((x, i) => ({ ...x, n0: i, d: x.d * this.cr.pw * this.kR, w: x.w * this.ritmo, ...(i === PODER[id].length - 1 ? { v: 0 } : {}) })); this.secI = -1000 - (this.nSec = (this.nSec || 0) + 1) * 10; this.seqR = { t: 1.30, f: () => { R.cola = L; this.siguiente(); } };
+    A.play(id === 'lobo' ? M.aullido : id === 'vesperia' ? M.rugido : this.mR('invoca'), { speed: 1.35 }); this.ambienta(id, A, 0); const L = PODER[id].map((x, i) => ({ ...x, poder: true, n0: i, d: x.d * this.cr.pw * this.kR, w: x.w * this.ritmo, ...(i === PODER[id].length - 1 ? { v: 0 } : {}) })); this.secI = -1000 - (this.nSec = (this.nSec || 0) + 1) * 10; this.seqR = { t: 1.30, f: () => { R.cola = L; this.siguiente(); } };
     this.en(1.35 + L.reduce((s, x) => s + x.w + .4, 0), () => { if (this.sec) return; this.amb.dark = this.amb.sand = this.amb.water = 0; A.wingT = 0; });
   }
   choque() { // los dos soltaron su poder al mismo tiempo: se estrellan y se apagan

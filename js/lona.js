@@ -2,6 +2,7 @@
 // de contacto lleva su propia señal para el sonido, el polvo y las cuerdas.
 import * as THREE from 'three';
 import { S } from './audio.js';
+import { rodilla, espalda, medio, porGolpe } from './nocauts.js';
 import { poseDerribo } from './derribos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -15,15 +16,6 @@ function define(id, peso, pasos, sube) {
     cae: { keys, hold: 1, still: 1, caida: id },
     levanta: { keys: [...sube, [1.60, {}, 'io']], still: 1, levanta: id } };
 }
-
-const rodilla = { py: -.73, spit: 24, ppit: 14, pyaw: 0, syaw: 0, hpit: 8, wx: 0, wz: -.27,
-  lx: .36, ly: .59, lz: .49, rx: -.38, ry: .56, rz: .44, le: 17, re: 17,
-  lfx: .25, lfy: .093, lfz: .01, lfp: 48, rfx: -.25, rfy: .10, rfz: -.42, rfp: 55, lk: 23, rk: 5 };
-const espalda = { x1: -86, x3: .21, wz: -.12, py: -.11, spit: -4, ppit: 0, pyaw: 0, syaw: 0,
-  hpit: -8, hyaw: 18, lx: .61, ly: 1.22, lz: -.02, rx: -.64, ry: 1.14, rz: -.02,
-  le: 64, re: 60, lr: 0, rr: 0, lfx: .26, lfz: .04, rfx: -.24, rfz: .15, lfp: 25, rfp: 22 };
-const medio = { ...rodilla, py: -.48, spit: 28, ppit: 10, lfz: .36, rfz: -.40, lfy: 0, rfy: .079, lfp: 2, rfp: 32, lk: 12, rk: 21,
-  lx: .35, ly: .95, lz: .39, rx: -.37, ry: .94, rz: .28, wz: -.12 };
 
 // Vukán clava las garras, trata de erguirse para aullar y se queda sin apoyo.
 const lobo = { ...rodilla, py: -.79, spit: 67, ppit: 17, hpit: 45, hyaw: 23, srol: 10, ear: 42,
@@ -171,16 +163,17 @@ define('tizon', 1.04, [
 // Solo hay una caída en curso. Se leen umbrales del clip real, también en
 // cámara lenta, a baja frecuencia y al levantarse antes de terminar la cuenta.
 export class Caida {
-  constructor(f, a, lado) {
+  constructor(f, a, impacto) {
     this.f = f; this.a = a; this.id = a.personaje; this.local = a === f.aJ;
-    this.perfil = perfiles[this.id]; this.i = 0;
+    this.impacto = impacto; this.i = 0;
+    this.perfil = porGolpe(perfiles[this.id], impacto, a.facing);
     this.enPie = this.local ? f.aR : f.aJ;
     this.inicio = f.t;
-    this.lado = this.local ? (a.jin ? -1 : 1) : f.ult?.s || lado;
+    this.lado = this.local ? (a.jin ? -1 : 1) : impacto?.lado || f.J.lado || 1;
     a.wingT = 0;
     // El primer intento válido de levantarse empieza a los 600 ms.
     a.play(this.perfil.cae, { speed: this.local ? this.perfil.suelo / .56 : .95 });
-    a.jin?.rueda(lado);
+    a.jin?.rueda(this.local ? -1 : this.lado);
   }
   actualiza() {
     const { f, a, perfil, id } = this, t = a.mt;
@@ -193,7 +186,7 @@ export class Caida {
       return;
     }
     if (f.fase === 'cuentaR' || f.fase === 'cuentaJ' || f.fase === 'caido') this.espera();
-    if (id === 'vesperia') a.wingT = t < .64 ? .82 + .22 * Math.sin(t * 23) : 0;
+    if (id === 'vesperia') a.wingT = t < perfil.suelo * .76 ? .82 + .22 * Math.sin(t * 23) : 0;
     if (id === 'farol') {
       const luz = t < perfil.suelo ? .46 + .44 * Math.cos(28 * t) * f.arena.red : .025;
       a.ch.cu.uLum.value.multiplyScalar(luz);
@@ -237,6 +230,7 @@ export class Caida {
     if (n === 'lona') {
       const p = a.world('pelvis'); p.y = .045;
       if (!local && f.fase === 'cuentaR') f.ui.cuenta(0, 'R');
+      this.aterriza = f.t;
       S.fall(id, peso); S.locutor('caida');
       f.cam.shake(.87 * peso); f.arena.golpeLona(p, peso);
       fx.puff(p, '#af9680', Math.round(13 * peso), .52 * peso, .34);
@@ -274,6 +268,7 @@ export class Caida {
   levanta(dur) {
     const { a, id, perfil } = this;
     this.retoma();
+    (this.local ? this.f.J : this.f.R).impacto = null;
     a.play(perfil.levanta, { speed: 1.60 / dur });
     a.jin?.recoge(dur * .32);
     // En el mismo cuadro en que se nombra el último número, el rival

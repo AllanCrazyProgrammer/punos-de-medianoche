@@ -8,6 +8,7 @@ const R = (a, b) => a + Math.random() * (b - a), mtof = m => 440 * 2 ** ((m - 69
 const MUS = .95, CONTACTO = .86;
 let vozRing, mezcla, micro, anuncio;
 let golpes, gravesGolpe, fondoGolpe;
+let medallas, enCine = false;
 const roce = { lobo: 'barrido', momia: 'venda', galvano: 'piston', farol: 'aleta', vesperia: 'ala', umbra: 'aspira', tizon: 'chispa' };
 function curva(f) { const w = C.createWaveShaper(), q = new Float32Array(2049); for (let i = 0; i < 2049; i++) q[i] = f(i / 1024 - 1); w.curve = q; w.oversample = '2x'; return w; }
 function grave(out, k, nivel, tope) { const e = C.createGain(), w = curva(x => Math.tanh((x + .12) * k) - Math.tanh(.12 * k)), h = C.createBiquadFilter(), l = C.createBiquadFilter(), g = C.createGain(); h.type = 'highpass'; h.frequency.value = 190; l.type = 'lowpass'; l.frequency.value = tope; g.gain.value = nivel; e.connect(out); e.connect(w); w.connect(h); h.connect(l); l.connect(g); g.connect(out); return e; }
@@ -147,7 +148,7 @@ const llegaVoz = banco('ring', RING).then(b => { vozRing = b; }).catch(() => {})
 export const efectos = () => Promise.all([llegan, lleganRing, llegaVoz]).then(() => !!efe);
 
 // Una garganta por personaje. El jadeo no interrumpe el esfuerzo ni el esfuerzo un grito de dolor.
-function graba(n, p = 1, { v = 1, d = 0, send = .12, out = sfx, quien = '', tarda = 0, pri = 2, pausa = 0, pan = 0 } = {}) {
+function graba(n, p = 1, { v = 1, d = 0, send = .12, out = sfx, quien = '', tarda = 0, pri = 2, pausa = 0, pan = 0, desde = 0 } = {}) {
   const archivo = n === AULLIDO ? aullido : RING[n] ? vozRing : COMBATE[n] ? ring : efe;
   const L = archivo?.mapa[n];
   if (!L || !C) return false;
@@ -158,17 +159,20 @@ function graba(n, p = 1, { v = 1, d = 0, send = .12, out = sfx, quien = '', tard
   let i = Math.random() * L.length | 0;
   if (L.length > 1 && i === ult[n]) i = (i + 1 + (Math.random() * (L.length - 1) | 0)) % L.length;
   ult[n] = i;
-  const [a, l] = L[i], s = C.createBufferSource(), g = C.createGain(), q = C.createGain();
+  const [inicio, largo] = L[i], a = inicio + desde, l = largo - desde;
+  if (l <= 0) return false;
+  const s = C.createBufferSource(), g = C.createGain(), q = C.createGain();
   if (!archivo.fijo) v *= R(.96, 1.04);
   s.buffer = archivo.b; s.playbackRate.value = v;
   g.gain.setValueAtTime(p, t); q.gain.value = send; s.connect(g); g.connect(q); q.connect(rev);
+  if (desde) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + .045); }
   const lado = pan && C.createStereoPanner ? C.createStereoPanner() : null;
   if (lado) { lado.pan.value = pan; g.connect(lado); lado.connect(out); } else g.connect(out);
   const dur = d ? Math.min(d, l / v) : l / v;
   if (dur < l / v) { g.gain.setValueAtTime(p, t + dur * .68); g.gain.linearRampToValueAtTime(0, t + dur); }
   if (quien) {
     if (h && h.fin > t) cortaVoz(quien, t);
-    habla[quien] = { s, g, ini: t, fin: t + dur, pri };
+    habla[quien] = { s, g, ini: t - desde, fin: t + dur, pri };
   }
   s.start(t, Math.max(0, a + archivo.corre), Math.min(l, dur * v));
   s.onended = () => { g.disconnect(); q.disconnect(); lado?.disconnect(); if (habla[quien]?.s === s) delete habla[quien]; };
@@ -393,14 +397,19 @@ export const S = {
   counter() { if (!C) return; const t = now(); [392, 587, 784, 1174].forEach((f, i) => osc('sawtooth', f, f, t + i * .028, .003, .24, .11, sfx, .35)); },
   // campana de torre: una por cada campanada ganada; k mas grande suena mas honda
   campanada(k = 1) {
-    if (!C) return;
+    if (!C || enCine) return;
+    if (!medallas) {
+      medallas = C.createGain(); medallas.connect(sfx);
+      const eco = C.createGain(); eco.gain.value = .5;
+      medallas.connect(eco); eco.connect(rev);
+    }
     const t = now(), b = 233 / k;
     // Las medallas aparecen al mismo tiempo que la voz de Vukán.
     const volumen = finalLobo?.fin > t ? .085 : 1;
     for (const [f, p, d] of [[b, .34, 3.2], [b * 2.0, .24, 2.4], [b * 2.4, .17, 1.9], [b * 3.0, .12, 1.5], [b * 4.02, .10, 1.1], [b * 5.4, .06, .7], [b * .5, .22, 3.4]]) {
-      osc('sine', f, f * .999, t, .002, d, p * volumen, sfx, .5);
+      osc('sine', f, f * .999, t, .002, d, p * volumen, medallas);
     }
-    noise(t, .001, .05, .45 * volumen, 'bandpass', 2400, 1200, 1.2, sfx, .3);
+    noise(t, .001, .05, .45 * volumen, 'bandpass', 2400, 1200, 1.2, medallas);
   },
   listo() { if (!C) return; const t = now(); [784, 1047, 1319].forEach((f, i) => osc('triangle', f, f, t + i * .07, .002, .34, .15, sfx, .4)); osc('sine', 392, 391, t, .002, .9, .16, sfx, .5); },
   bell(n = 1) { if (!C) return; const nivel = n > 1 && vozRing && on.l ? .52 : 1; if (efe) { for (let i = 0; i < n; i++) graba('campana', nivel, { send: .3, tarda: i * .34 }); return; } for (let i = 0; i < n; i++) { const t = now() + i * .34; for (const [f, p, d] of [[812, .30, 1.6], [1340, .17, 1.1], [1985, .13, .8], [2790, .09, .5], [406, .10, 1.9]]) osc('sine', f, f * .998, t, .001, d, p * nivel, sfx, .35); noise(t, .001, .03, .3 * nivel, 'highpass', 2600, 2600); } },
@@ -422,7 +431,7 @@ export const S = {
     const op = { v: (TIMBRE[c]?.voz || 1) * .88, send: .32, quien: c, tarda: .08, pri: 3 };
     if (!graba(c + '.nocaut', c === 'vesperia' ? .70 : 1.12, op)) graba(c + '.ruge', 1, op);
   },
-  victoriaLobo() {
+  victoriaLobo(desde = 0) {
     if (!C || !on.s) return;
     S.cortaAullido();
     const t = now();
@@ -431,9 +440,9 @@ export const S = {
     // los niveles elegidos por el jugador ni el canal del locutor.
     plano.gain.cancelScheduledValues(t);
     plano.gain.setTargetAtTime(.24, t, .19);
-    plano.gain.setTargetAtTime(1, t + 6.27, .52);
+    plano.gain.setTargetAtTime(1, t + Math.max(0, 6.27 - desde), .52);
     const voz = { quien: 'lobo', pri: 4 };
-    if (!graba(AULLIDO, 1.23, { ...voz, send: .23 }) &&
+    if (!graba(AULLIDO, 1.23, { ...voz, send: .23, desde }) &&
         !graba('lobo.aulla', 1.25, { ...voz, v: .65, tarda: 1.08, send: .4 })) aullidoSintetico(t + 1.08, true);
     finalLobo = habla.lobo;
   },
@@ -477,6 +486,54 @@ export const S = {
   count(n) { if (!C) return; S.locutor('c' + n); const t = now(); osc('sine', 96, 48, t, .003, .3, .6, gs); noise(t, .002, .08, .5, 'lowpass', 700, 200, .8, sfx, .3); osc('triangle', 392 + n * 18, 392 + n * 18, t, .004, .24, .20, sfx, .4); },
   aleteo(id) {
     graba(id === 'farol' ? 'aleta' : 'ala', .75, { v: .89, send: .15 });
+  },
+  // Si se pide la repetición durante el aullido, al volver la voz
+  // continúa en la misma sílaba que la animación de victoria.
+  entraCine(arena) {
+    if (!C) return;
+    enCine = true;
+    const t = now(), v = finalLobo;
+    const desde = aullido && v?.fin > t && v.s?.buffer === aullido.b ? Math.max(0, t - v.ini) : null;
+    // Puede quedar sonando una medalla o estar pendiente la siguiente.
+    medallas?.gain.setTargetAtTime(0, t, .024);
+    medallas = null;
+    S.cortaAullido(); S.silenciaLocutor(); S.ambiente(arena);
+    plano.gain.cancelScheduledValues(t);
+    plano.gain.setTargetAtTime(.37, t, .14);
+    S.whoosh(.65);
+    return desde;
+  },
+  saleCine(desde) {
+    enCine = false;
+    if (!C) return;
+    const t = now();
+    S.ambiente();
+    crowdG.gain.cancelScheduledValues(t);
+    crowdG.gain.setTargetAtTime(crowdG.base || .012, t, .12);
+    plano.gain.setTargetAtTime(1, t, .24);
+    if (desde != null) S.victoriaLobo(desde);
+  },
+  aireCine(id, tipo, lado) {
+    if (!C || !on.s) return;
+    const corto = tipo === 'jab' || tipo === 'cuerpo';
+    const op = { v: corto ? .65 : .59, d: .37, send: .16, pan: lado * .18 };
+    const aire = corto ? 'aire' : 'barrido';
+    if (!graba(aire, .54, op)) S.whoosh(1.1);
+    if (roce[id] && roce[id] !== aire) graba(roce[id], .29, { ...op, v: .72 });
+  },
+  // Cuero ralentizado, material del defensor y un grave corto en el mismo
+  // instante de audio. La reacción de las gradas entra un poco después.
+  impactoCine(id, tipo, lado, poder) {
+    if (!C || !on.s) return;
+    const t = now(), grave = tipo === 'cuerpo' || poder;
+    const op = { v: grave ? .69 : .76, send: .23, out: gravesGolpe };
+    S.recibe(id, tipo, 1.5, lado);
+    if (poder) S.capa(poder, .65, tipo);
+    if (!graba(tipo, 1.03, op) && !graba('golpe.' + tipo, 1.03, op))
+      noise(t, .001, .16, 1.1, 'bandpass', 1100, 180, .74, golpes, .2);
+    osc('sine', grave ? 94 : 122, 32, t, .002, .44, .76, gravesGolpe);
+    noise(t, .005, .51, .32, 'lowpass', 530, 95, .7, sfx, .32);
+    S.crowd(1.65, 2.8, .11);
   },
   fall(id, peso = 1) {
     if (id) S.recibe(id, 'cuerpo', peso);
