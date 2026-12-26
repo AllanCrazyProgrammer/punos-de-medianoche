@@ -88,6 +88,14 @@ def pieza(paquete, obj, rig, huesos):
     ids, normales, uv, caras = esquinas(m, r)
     v = tabla(m.vertices, 'co', 3).astype(float)
     pos = v[ids] @ r + local[:3, 3] @ AL_RING
+    # Un vértice por garra. Leer la malla original para no duplicar las puntas
+    # cuando el exportador separa una costura o una arista dura.
+    puntas = obj.vertex_groups.get('Puntas')
+    if puntas:
+        indices = [p.index for p in m.vertices
+                   if any(g.group == puntas.index and g.weight > .5 for g in p.groups)]
+        if indices:
+            opciones['puntas'] = (v[indices] @ r + local[:3, 3] @ AL_RING).round(6).tolist()
     w = pesos(obj, huesos)[ids]
     color = pelo = None
     if 'Tono' in m.color_attributes:

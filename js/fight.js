@@ -1,7 +1,7 @@
 // Logica del combate: estados, impactos, inteligencia del rival, caidas, asaltos y poderes
 import * as THREE from 'three';
 import { M } from './moves.js';
-import { RESPIRO } from './vukan.js';
+import { APOYO, RESPIRO } from './vukan.js';
 import { GOLPES, COMBOS, ESTILO } from './golpes.js';
 import { clamp, lerp } from './actor.js';
 import { CHARS, tir, vue } from './chars.js';
@@ -290,14 +290,13 @@ export class Fight {
     if (this.fase !== 'pelea') return;
     const R = this.R; this.fu.cae(); this.setR('cae'); this.corta(); this.ui.combo(0); R.cola = []; R.caidas++; this.seqR = null; this.fx.trailOff(this.aR); this.fase = 'cuentaR'; this.ct = -.42; this.cn = 0; this.J.combo = 0; this.setJ('libre'); this.aR.ch.cu.uRim.value.set(0, 0, 0); this.limpiaAmb();
     if (!this.ult || this.ult.t !== this.t) this.ult = { p: this.aimHead().clone(), s: this.J.lado || -1, h: this.aR.headC(V()), t: this.t };
-    this.stats.fin = this.ultG; const max = this.rg.caidasR, final = R.caidas >= max; this.slow(.14, .85); this.cam.modo('ko', 1.5); this.pipe.fx.radial = .25; S.derribo(this.cr.voz, 2); this.cara(this.aR, 'dolorA', { d: .9, a: .01, s: .3, pri: 3 }); this.cara(this.aJ, 'risa', { tras: .45, d: 2.6, a: .15, s: .4 });
+    this.stats.fin = this.ultG; const max = this.rg.caidasR, final = R.caidas >= max; this.slow(.14, .85); this.cam.modo('ko', 1.5); this.pipe.fx.radial = .25; S.derribo(this.cr.voz, 2); this.cara(this.aR, 'dolorA', { d: .9, a: .01, s: .3, pri: 3 });
     this.caida = new Caida(this, this.aR, this.J.lado || 1); this.furia(.3);
     R.subeEn = final ? 99 : R.rev && this.idR === 'momia' ? 3 : R.caidas === 1 ? 4 + (Math.random() * 4 | 0) : Math.random() < .2 ? 99 : 7 + (Math.random() * 3 | 0);
   }
   caeJ() {
-    const J = this.J; if (this.fase !== 'pelea') return; this.setJ('cae'); J.caidas++; this.fase = 'cuentaJ'; this.ct = 0; this.cn = 0; this.mashN = 0; this.R.cola = []; this.setR('espera'); this.R.espera = 9; this.seqR = null; this.fx.trailOff(this.aR); this.limpiaAmb(); this.slow(.2, .6); S.derribo(this.cj.voz, 1.6); this.cara(this.aR, 'risa', { tras: .5, d: 3.4, a: .2, s: .5, pri: 2 });
+    const J = this.J; if (this.fase !== 'pelea') return; this.setJ('cae'); J.caidas++; this.fase = 'cuentaJ'; this.ct = 0; this.cn = 0; this.mashN = 0; this.R.cola = []; this.setR('espera'); this.R.espera = 9; this.seqR = null; this.fx.trailOff(this.aR); this.limpiaAmb(); this.slow(.2, .6); S.derribo(this.cj.voz, 1.6);
     this.caida = new Caida(this, this.aJ, -1); this.cam.modo('caeJ', 2);
-    this.en(1, () => { if (this.fase === 'cuentaJ' || this.fase === 'caido') this.aR.play(this.mR('provoca')); });
     this.pipe.fx.hurt = 1;
     if (J.rev) { J.rev = 0; this.stats.rev++; this.seq([[1.5, () => { this.ui.aviso('Dos veces muerto', 'oro'); this.fx.rise(this.aJ.chest(), '#ffcf6a', 40, 0, .08, 2.4, .5, 1.2); S.sand(1.2); this.subeJ(.42); }]]); this.mashNeed = 999; return; } if (this.rg.unaJ) { this.fase = 'caido'; this.seq([[2.3, () => this.final(false, 'nocaut')]]); return; } this.mashNeed = [12, 24, 40, 998][Math.min(3, J.caidas - 1)]; this.ui.cuenta(0, 'J'); this.ui.levanta(0);
   }
@@ -336,8 +335,10 @@ export class Fight {
       A.play(gana ? this.mJ('victoria') : this.mR('victoria'));
       if (A.ch.meshes.alaL) A.wingT = 1;
     });
-    if (vukan) this.en(.5 + RESPIRO, () => S.victoriaLobo());
-    else this.en(.89, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2, 2, true));
+    if (vukan) {
+      this.en(.5 + RESPIRO, () => S.victoriaLobo());
+      this.en(.5 + APOYO, () => S.paso('lobo', 1.3));
+    } else this.en(.89, () => S.growl((gana ? this.cj : this.cr).voz, 1.3, 1.2, 2, true));
     this.en(.6, () => gana ? S.win() : S.lose());
     this.en(3.3, () => this.ui.fin(gana, por, this.stats));
   }

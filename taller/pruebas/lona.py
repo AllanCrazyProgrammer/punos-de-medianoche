@@ -156,6 +156,8 @@ LONA = """
   exige(veces('fall')[0][1] === id && veces('locutor')[0][1] === 'caida', 'aviso de caída');
   exige(f.arena.ropes.every(r => r.userData.cuerda.impulso > 0), 'sin impulso en cuerdas');
   pasa(.21, fps);
+  const dePie = local ? aR : aJ;
+  exige(dePie.move?.derribo === dePie.personaje && dePie.move.hold, 'falta la pose de derribo');
   exige(f.arena.sombraLona.geometry.instanceCount > 0, 'sin sombra de apoyo');
   exige(f.arena.ropes.some(r => {
     const d = r.userData.cuerda, pos = r.geometry.attributes.position;
@@ -165,13 +167,32 @@ LONA = """
   if (id === 'momia') exige(dano.cin.length && dano.cin.every(c => !c.r.oculta), 'vendas sujetas');
   if (id === 'umbra') exige(dano.o[0] > .8 && dano.o[1] > .6, 'máscara sin grietas');
   if (id === 'farol') exige(a.ch.cu.uLum.value.g < .16, 'el farol no se apagó');
+  const enPlano = p => {
+    p.project(f.cam.c);
+    return Math.abs(p.x) < .96 && Math.abs(p.y) < .78 && p.z < 1;
+  };
+  if (!local || !levantarse) {
+    espera(() => f.cn === 1, 2);
+    exige([a, dePie].every(autor => enPlano(autor.headC()) && enPlano(autor.world('pelvis'))),
+          'encuadre de la cuenta');
+  }
   if (levantarse) {
     if (local && id !== 'momia') {
       espera(() => f.ct > .65, .8);
       for (let i = 0; i < f.mashNeed; i++) { pulsa('jab'); pasa(.07, fps); }
     }
-    espera(() => f.fase === (local ? 'sube' : 'subeR'), 6);
+    const cabeza = dePie.ch.bones.head, mirada = new juego.api.THREE.Quaternion();
+    espera(() => {
+      if (f.fase === (local ? 'sube' : 'subeR')) return true;
+      cabeza.getWorldQuaternion(mirada);
+      return false;
+    }, 6);
+    if (!local) {
+      const giro = mirada.angleTo(cabeza.getWorldQuaternion(new juego.api.THREE.Quaternion()));
+      exige(giro < .08, 'salto de cabeza al volver a la guardia');
+    }
     exige(a.move.levanta === id, 'falta el movimiento de recuperación');
+    exige(!dePie.move?.derribo, 'mantuvo la pose al levantarse el rival');
     if (!local) exige(document.querySelector('#cuenta').textContent === '4', 'número al levantarse');
     espera(() => {
       if (!f.caida) return true;
@@ -184,10 +205,14 @@ LONA = """
     exige(!a.jin || a.rig.cal.v < .05, 'calabaza suelta');
     if (id === 'farol') exige(a.ch.cu.uLum.value.g > .30, 'el farol no volvió a encenderse');
   } else {
+    espera(() => f.cn === 6, 6);
+    exige(dePie.move?.derribo === dePie.personaje, 'perdió la pose a media cuenta');
+    if (dePie.personaje === 'vesperia') exige(dePie.wings > .4, 'plegó las alas antes de tiempo');
     espera(() => f.fase === 'fin', 13);
     exige(f.por === 'nocaut' && f.gana === !local, 'resultado');
     exige(document.querySelector('#cuenta').textContent === '10', 'no se ve el diez');
     pasa(.82, fps);
+    exige(!dePie.move?.derribo, 'la pose de derribo interfiere con la victoria');
     exige(!document.querySelector('#cuenta').textContent, 'no se retiró la cuenta');
     const nombres = veces('locutor').map(e => e[1]);
     exige(veces('count').map(e => e[1]).join() === '1,2,3,4,5,6,7,8,9,10', 'cuenta');

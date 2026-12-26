@@ -19,7 +19,7 @@ import { sala } from './sala.js';
 import { Jinete } from './jinete.js';
 import { cuadra } from './caballo.js';
 import * as au from './audio.js';
-import { RESPIRO, victoriaVukan } from './vukan.js';
+import { APOYO, RESPIRO, victoriaVukan } from './vukan.js';
 const S = au.S, $ = s => document.querySelector(s), pant = $('#pant'), hud = $('#hud'), mandos = $('#mandos');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tactil = matchMedia('(pointer:coarse)').matches, movil = tactil && Math.min(screen.width, screen.height) < 900, quietoOS = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -225,7 +225,7 @@ async function gloria(yo) {
   if (game.f) termina(); game.pan = 'gloria'; const c = CHARS[yo]; au.music('menu'); pon(''); cam.sx = -.62; const a = await escena(yo, yo, 'menu'); if (!a) return; S.win(); a.play(M[yo + '_victoria'] || M.victoria); a.wingT = 1;
   if (a.move === victoriaVukan) {
     a.cara?.suelta(); cam.snap = 1;
-    a.cola = [{ t: RESPIRO, f: () => S.victoriaLobo() }];
+    a.cola = [{ t: RESPIRO, f: () => S.victoriaLobo() }, { t: APOYO, f: () => S.paso('lobo', 1.3) }];
   }
   const faltan = ['lobo', ...ORDEN].filter(x => !escalera(x).every(r => (prog.vence[x] || {})[r])).length;
   pon(`<section class="p tit"><div><h2>Campeón de la medianoche</h2></div><div class="blo"><p class="sub">${esc(c.nombre)} venció a los seis. ${cuantas(prog, yo) >= TOTAL ? 'Y se llevó sus veintiuna campanadas: no le queda nada por probar.' : `Le faltan ${TOTAL - cuantas(prog, yo)} campanadas para tenerlas todas.`}</p><div class="fila"><button class="cta" id="b1">${faltan ? 'Subir con otro monstruo' : 'Volver al inicio'}</button><button class="vol" id="b2">Inicio</button></div></div></section>`); $('#b1').onclick = () => { S.ui(); faltan ? fichas(prog.abiertos.find(x => !(prog.vence[x]) || Object.keys(prog.vence[x]).length < ORDEN.length) || yo) : titulo(); }; $('#b2').onclick = () => { S.back(); titulo(); };

@@ -38,6 +38,13 @@ export class Actor {
   setup() {
     const { bones: b, meshes, meta } = this.ch;
     this.cara = this.ch.caraK ? new Cara(this.ch, this.rig) : null;
+    const formas = meshes.cuerpo?.morphTargetDictionary;
+    if (formas?.tensionL !== undefined && formas.tensionR !== undefined) {
+      this.brazos = { pesos: meshes.cuerpo.morphTargetInfluences, l: formas.tensionL, r: formas.tensionR };
+    }
+    if (b.cadenaL || b.nemesL) {
+      this.colgantes = ['L', 'R'].map(lado => new Colgante(b['cadena' + lado] || b['nemes' + lado], !!b.cadenaL));
+    }
     if (b.luz0) { this.lure = [0, 1, 2, 3].map(i => ({ b: b['luz' + i], ax: 0, az: 0, vx: 0, vz: 0 })); this.lurePrev = new THREE.Vector3(); this.lureBias = 0; }
     if (b.pelo0) { this.hair = [0, 1, 2].map(i => ({ b: b['pelo' + i], ax: 0, az: 0, vx: 0, vz: 0 })); }
     if (meta.cintas) for (const c of meta.cintas) this.ribbons.push(new Ribbon(this.ch, c));
@@ -45,6 +52,12 @@ export class Actor {
   }
   play(move, { speed = 1, aim = null, onEnd = null, blend = 0 } = {}) {
     if (this.lu) this.lq.copy(this.lu); // lo que el cuerpo ya se habia lanzado se conserva y se va soltando
+    // El seguimiento de la caída se aplica después de muestrear la pose.
+    // Partir de la mirada visible al recuperar la guardia o al provocar.
+    if (this.move?.derribo) {
+      this.cur[K.hyaw] = this.ant[K.hyaw] = this.tmp[K.hyaw];
+      this.cur[K.hpit] = this.ant[K.hpit] = this.tmp[K.hpit];
+    }
     this.cur[K.root] = media(this.cur[K.root]); this.from.set(this.cur); if (this.ad) for (let i = 0; i < 6; i++) this.from[MAN[i]] += this.ad[i]; for (const [i, m] of INER) this.v0[i] = clamp(this.vel[i], -m, m); this.move = move; this.mt = 0; this.mspeed = speed; this.aim = aim; this.onEnd = onEnd; this.comp = move.keys.map(([t, p, e], i) => [t, mk(p, move.free ? this.from : this.stance), !i && (e === 'out' || (e === 'snap' && move.hand)) && t < .13 ? ease.medio : ease[e || 'io']]); this.otra = move.hand && move.hand !== 'h' && !move.both && !move.wind ? (move.hand === 'l' ? 3 : 0) : -1; this.tb = move.hand && this.comp[0][0] < .16 ? .19 : 0;
     this.mdur = move.keys[move.keys.length - 1][0]; return this.mdur / speed;
   }
@@ -262,18 +275,45 @@ export class Actor {
     const chain = (arr, st, da, gain, bias) => { for (let i = 0; i < arr.length; i++) { const c = arr[i], s = Math.min(dt, .033), g = gain * (.5 + .35 * i); c.vx += (-st * c.ax - da * c.vx + loc.z * g) * s; c.vz += (-st * (c.az - bias) - da * c.vz - loc.x * g) * s; c.ax = clamp(c.ax + c.vx * s, -1.1, 1.1); c.az = clamp(c.az + c.vz * s, -1.1, 1.1); c.b.rotation.set(c.ax, 0, c.az); } };
     if (this.lure) chain(this.lure, 60, 4.2, 9, this.lureBias * .28 + .05 * Math.sin(this.time * 1.7));
     if (this.hair) chain(this.hair, 46, 6, -7, .02 * Math.sin(this.time * 1.3));
+    if (this.colgantes) for (const pieza of this.colgantes) pieza.update(dt);
+    if (this.brazos) {
+      // El músculo se contrae antes de extender el codo. En una interrupción
+      // o un combo, se relaja desde el peso que tenía en el último fotograma.
+      const { pesos, l, r } = this.brazos, m = this.move;
+      let izq = 0, der = 0;
+      if (m?.hand && m.hit && m.hand !== 'h') {
+        const t = this.mt - m.hit, jab = m.golpe === 'jab';
+        const prepara = ease.io(clamp(1 + t / Math.min(m.hit, jab ? .11 : .22), 0, 1));
+        const suelta = 1 - ease.io(clamp(t / (jab ? .115 : .21), 0, 1));
+        const fuerza = prepara * suelta * (jab ? .72 : 1);
+        izq = m.both || m.hand === 'l' ? fuerza : fuerza * .18;
+        der = m.both || m.hand === 'r' ? fuerza : fuerza * .18;
+      }
+      const cae = Math.exp(-dt * 27);
+      pesos[l] = Math.max(izq, pesos[l] * cae);
+      pesos[r] = Math.max(der, pesos[r] * cae);
+    }
     if (this.ch.meshes.alaL) {
       // El impulso abre las alas de Vesperia. Si la interrumpen, se pliegan con ella.
       const m = this.move, golpe = m?.golpe, fuerte = golpe === 'upper' || golpe === 'gancho';
       const aleteo = fuerte ? clamp(1 + (this.mt - m.hit) / .27, 0, 1) * clamp(1 - (this.mt - m.hit - .11) / .25, 0, 1) : 0;
-      const freno = m?.alas ? m.alas * Math.sin(Math.PI * clamp(this.mt / this.mdur, 0, 1)) : 0;
+      const freno = m?.alas ? m.alas * Math.sin(Math.PI * clamp(this.mt / this.mdur, 0, 1)) : m?.despliegue?.(this.mt) || 0;
       this.wings += (Math.max(this.wingT, aleteo, freno) - this.wings) * (1 - Math.exp(-dt * 11)); const w = clamp(this.wings + .05 * Math.sin(this.time * 2.4) * (.3 + this.wings), 0, 1.15); for (const n of ['alaL', 'alaR']) this.ch.meshes[n].morphTargetInfluences[0] = w; }
     for (const r of this.ribbons) r.update(dt, this); if (this.jin) this.jin.update(dt);
   }
   world(bone, out = new THREE.Vector3()) { return out.setFromMatrixPosition(this.ch.bones[bone].matrixWorld); }
   // punto fijo respecto a la mano: sirve para que cada garra deje su propia estela
-  handTip(side, loc, out = new THREE.Vector3()) { const b = this.ch.bones['hand' + side]; b.getWorldQuaternion(hq); return out.copy(loc).multiplyScalar(this.rig.k).applyQuaternion(hq).add(vh.setFromMatrixPosition(b.matrixWorld)); }
-  garras(sd) { const c = this._gar || (this._gar = {}); if (!c[sd]) { const m = this.rig.arm[sd]; c[sd] = [-1, 0, 1].map(i => m.dF.clone().multiplyScalar(.20).addScaledVector(m.n, i * .052)); } return c[sd]; }
+  handTip(side, loc, out = new THREE.Vector3()) { return out.copy(loc).applyMatrix4(this.ch.bones['hand' + side].matrixWorld); }
+  garras(sd) {
+    const c = this._gar || (this._gar = {});
+    if (!c[sd]) {
+      const puntas = this.ch.meshes['garras' + sd]?.userData.p?.puntas;
+      const h = this.ch.bones['hand' + sd].userData.h, m = this.rig.arm[sd];
+      c[sd] = puntas ? puntas.map(p => new THREE.Vector3(...p).sub(h))
+        : [-1, 0, 1].map(i => m.dF.clone().multiplyScalar(.20).addScaledVector(m.n, i * .052));
+    }
+    return c[sd];
+  }
   // sale despedido: sube un poco, retrocede y vuelve solo
   avienta(vy, vz = 0) { this.vy = Math.max(this.vy || 0, vy); this.vz = (this.vz || 0) + vz; }
   puno(side, out = new THREE.Vector3()) { return out.copy(this.rig.puno[side]).applyMatrix4(this.root.matrixWorld); }          // centro del guante
@@ -283,8 +323,39 @@ export class Actor {
   belly(out = new THREE.Vector3()) { this.world('spine1', out); return out; }
 }
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gC = new THREE.Vector3(), gG = new THREE.Vector3(), gW = new THREE.Vector3(), MAN = ['lx', 'ly', 'lz', 'rx', 'ry', 'rz'].map(k => K[k]), CUB = [...MAN, K.lr, K.rr];
-const iq = new THREE.Quaternion(), hq = new THREE.Quaternion(), vh = new THREE.Vector3();
+const iq = new THREE.Quaternion(), hq = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3();
+
+// Péndulo corto en el punto de anclaje de cada cadena o pliegue del nemes.
+// El impulso depende de los cambios de velocidad, incluido el freno al acertar.
+class Colgante {
+  constructor(hueso, metal) {
+    this.hueso = hueso; this.metal = metal;
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
+    this.vx = this.vz = 0;
+  }
+  update(dt) {
+    const b = this.hueso, p = v1.setFromMatrixPosition(b.matrixWorld);
+    if (!this.listo || dt <= 0 || dt > .1) {
+      this.pos.copy(p); this.vel.setScalar(0); this.listo = true;
+      return;
+    }
+    const vel = v2.subVectors(p, this.pos).divideScalar(dt).clampLength(0, 5);
+    const impulso = v3.subVectors(vel, this.vel).applyQuaternion(b.parent.getWorldQuaternion(hq).invert());
+    this.pos.copy(p); this.vel.copy(vel);
+    const k = this.metal ? 1.35 : 2.1, rigidez = this.metal ? 255 : 164;
+    this.vx += impulso.z * k; this.vz -= impulso.x * k;
+    const pasos = Math.ceil(dt * 120), h = dt / pasos, r = b.rotation;
+    for (let i = 0; i < pasos; i++) {
+      this.vx -= (rigidez * r.x + 13 * this.vx) * h;
+      this.vz -= (rigidez * r.z + 13 * this.vz) * h;
+      // El pecho limita el recorrido hacia dentro.
+      r.x = clamp(r.x + this.vx * h, -.32, .065);
+      r.z = clamp(r.z + this.vz * h, -.24, .24);
+    }
+    b.updateMatrixWorld(true);
+  }
+}
 
 // tela de lino para las cintas: trama, manchas y orillas deshilachadas
 let TEJ = null;
@@ -296,6 +367,7 @@ function tejido() {
 // Cinta colgante (vendas): cadena verlet dibujada como tira
 class Ribbon {
   constructor(ch, c) {
+    this.nuca = c.h === 'head' && !!ch.meshes.nemes;
     this.b = ch.bones[c.h]; this.l0 = new THREE.Vector3(...c.p).sub(this.b.userData.h); const n = this.n = 12; this.seg = c.l * 1.15 / (n - 1); this.p = Array.from({ length: n }, () => new THREE.Vector3()); this.q = this.p.map(x => x.clone()); this.init = false; this.w = c.w || .019;
     const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(n * 6), 3); this.pos.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.pos); this.nor = new THREE.BufferAttribute(new Float32Array(n * 6), 3); g.setAttribute('normal', this.nor);
     const uv = new Float32Array(n * 4); for (let i = 0; i < n; i++) uv.set([0, i / (n - 1), 1, i / (n - 1)], i * 4); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); const col = new Float32Array(n * 6), ix = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), c0 = new THREE.Color(c.c0 || '#cbb588').lerp(new THREE.Color(c.c1 || '#6b4d2a'), t * .8 + .15 * Math.random()); for (let k = 0; k < 2; k++) col.set([c0.r, c0.g, c0.b], (i * 2 + k) * 3); if (i < n - 1) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(ix);
@@ -306,6 +378,17 @@ class Ribbon {
     if (!this.init) { for (let i = 0; i < n; i++) { p[i].copy(r); p[i].y -= i * seg; q[i].copy(p[i]); } this.init = true; }
     const h = Math.min(dt, .033); p[0].copy(r); for (let i = 1; i < n; i++) { const vx = (p[i].x - q[i].x) * .955, vy = (p[i].y - q[i].y) * .955, vz = (p[i].z - q[i].z) * .955; q[i].copy(p[i]); p[i].x += vx + Math.sin(A.time * 2.1 + i * .7) * .5 * h * h; p[i].y += vy - 7.5 * h * h; p[i].z += vz + Math.cos(A.time * 1.6 + i) * .4 * h * h; }
     for (let k = 0; k < 4; k++) for (let i = 1; i < n; i++) { const a = p[i - 1], b = p[i], d = v1.copy(b).sub(a), l = d.length() || 1e-5, f = (l - seg) / l; if (i === 1) b.addScaledVector(d, -f); else { a.addScaledVector(d, f * .5); b.addScaledVector(d, -f * .5); } if (b.y < .02) b.y = .02; }
+    // La tela suelta del broche cae por fuera del tocado y del lomo.
+    if (this.nuca) {
+      const pecho = A.world('spine3', v3), eje = A.world('neck', v4).sub(pecho);
+      const l2 = Math.max(1e-6, eje.lengthSq());
+      for (let i = 1; i < n; i++) {
+        const d = v1.subVectors(p[i], pecho), t = clamp(d.dot(eje) / l2, 0, 1);
+        d.addScaledVector(eje, -t);
+        const radio = (.105 + .10 * t) * s;
+        if (d.lengthSq() < radio * radio) p[i].copy(pecho).addScaledVector(eje, t).add(d.setLength(radio));
+      }
+    }
     const w = this.w * s; for (let i = 0; i < n; i++) { const t = v1.copy(p[Math.min(i + 1, n - 1)]).sub(p[Math.max(i - 1, 0)]).normalize(), sd = v2.set(Math.cos(i * .35 + this.l0.x * 9), .1, Math.sin(i * .35 + this.l0.x * 9)); sd.addScaledVector(t, -sd.dot(t)).normalize(); const ww = w * (i === n - 1 ? .55 : 1); this.pos.setXYZ(i * 2, p[i].x + sd.x * ww, p[i].y + sd.y * ww, p[i].z + sd.z * ww); this.pos.setXYZ(i * 2 + 1, p[i].x - sd.x * ww, p[i].y - sd.y * ww, p[i].z - sd.z * ww); const nn = v3.crossVectors(sd, t); this.nor.setXYZ(i * 2, nn.x, nn.y, nn.z); this.nor.setXYZ(i * 2 + 1, nn.x, nn.y, nn.z); } this.pos.needsUpdate = this.nor.needsUpdate = true;
   }
   dispose() { this.mesh.parent && this.mesh.parent.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }

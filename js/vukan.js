@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 
 export const RESPIRO = 1.59;
+export const APOYO = 8.68;
 const paso = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -19,6 +20,16 @@ function pose(t, py, pz, pecho, cuello, giro, jaw, ear, ancho, alto, fondo, homb
     lfx: .252, lfz: .136, lfr: 12, rfx: -.255, rfz: -.089, rfr: -18
   }, 'io'];
 }
+
+// El pie derecho sostiene el peso. El izquierdo se adelanta con la garra
+// mientras la derecha queda junto a la mejilla, lista para el siguiente golpe.
+const ataque = {
+  px: .064, py: -.265, pz: .185, ppit: 8, pyaw: -24, syaw: -13, spit: 24, srol: -10,
+  hpit: 7, hyaw: 0, hrol: -5, jaw: 2, ear: 22, shrug: 12,
+  lx: .23, ly: 1.315, lz: 1.12, le: 34, lr: 82, lw: 13,
+  rx: -.41, ry: 1.38, rz: .435, re: 30, rr: 79, rw: -4,
+  lfx: .292, lfz: .48, lfr: 8, rfx: -.255, rfz: -.089, rfr: -18
+};
 
 export const victoriaVukan = {
   hold: 1, still: 1, cuello: -66,
@@ -37,13 +48,20 @@ export const victoriaVukan = {
     pose(7.10,-.040, .00,  -4, -43,   0, 20, 20, .55, 1.02, .13,  2),
     // Exhala. Los ojos encuentran el objetivo antes de que el torso se asiente.
     pose(7.75,-.105, .12,  19,  11,  -2,  5,  5, .46,  .98, .31,  3, 2),
-    pose(8.22,-.086, .11,  14,   5,   0,  1, -5, .43, 1.02, .28,  1),
-    pose(8.68,-.091, .12,  16,   6,   0,  2, -3, .44, 1.01, .29,  2)
+    pose(8.08,-.116, .12,  16,   5,   0,  1, -5, .43, 1.04, .29,  1),
+    [8.35, { ...ataque, px: -.088, py: -.21, pz: .045, pyaw: -11, syaw: 7, spit: 16, hrol: 4,
+      lx: .32, ly: 1.19, lz: .36, le: 41, rx: -.34, ry: 1.39, rz: .37,
+      lfx: .252, lfz: .136, lfr: 12, lfp: 14, jaw: 6 }, 'io'],
+    [8.49, { ...ataque, px: -.055, py: -.24, pz: .095, pyaw: -17, syaw: -2, srol: -2,
+      lx: .31, ly: 1.35, lz: .57, rx: -.38, lfy: .075, lfz: .31, lfp: 7, jaw: 9, hrol: 0 }, 'in'],
+    [APOYO, { ...ataque, px: .092, py: -.295, pz: .212, spit: 26, syaw: -20, hpit: 10,
+      lx: .205, ly: 1.29, lz: 1.19, le: 44, shrug: 14, jaw: 5 }, 'out'],
+    [9.04, ataque, 'io']
   ],
   rostro(t, g, I, p, K) {
     // Sin la risa de la celebración común, ni sacadas aleatorias en la mirada final.
     const canta = paso(2.43, 2.88, t) * (1 - paso(7.04, 7.62, t));
-    const mira = paso(7.24, 7.76, t);
+    const mira = paso(7.24, 7.76, t), acecha = paso(8.05, 8.62, t);
     g.fill(0);
     g[I.paL] = g[I.paR] = .26 + .74 * canta - .79 * mira;
     g[I.pbL] = g[I.pbR] = .18 + .30 * canta - .28 * mira;
@@ -54,7 +72,10 @@ export const victoriaVukan = {
     g[I.an] = -.46 * canta;
     g[I.le] = .065 * canta;
     g[I.pe] = .2 + .65 * canta + .28 * mira;
-    g[I.lu] = .93 + .42 * mira;
+    g[I.fr] = .9 * acecha;
+    g[I.grL] += .66 * acecha;
+    g[I.grR] += .39 * acecha;
+    g[I.lu] = .93 + .42 * mira + .43 * acecha;
     p[K.jaw] += canta * (.86 * Math.sin(t * 19) + .48 * Math.sin(t * 31));
     p[K.shrug] += .55 * canta * Math.sin(t * 11);
     const aire = paso(8.15, 8.8, t) * Math.sin((t - 8.4) * 2.45);
@@ -62,6 +83,8 @@ export const victoriaVukan = {
     p[K.shrug] += .83 * aire;
     p[K.ly] += .006 * aire;
     p[K.ry] += .008 * aire;
+    p[K.lz] += .016 * aire;
+    p[K.srol] += .76 * aire;
   }
 };
 
@@ -73,12 +96,16 @@ export function planoVukan(cam, a, gloria) {
   const fin = paso(6.52, 8.61, t), datos = gloria ? 1 : paso(1.68, 2.87, t);
   const ang = (-.42 - .68 * gira) * (1 - vuelve) * cam.red;
   const h = a.headC(), corto = paso(0, 2.75, t);
-  const alto = (1.68 - .42 * corto - .46 * fin) * (v ? 1.34 : 1);
-  const f = 38 - 5 * fin, dist = s * Math.max(alto, (v ? .63 : 1.01) / cam.asp) / (2 * Math.tan(f * Math.PI / 360));
-  const P = new THREE.Vector3(h.x + dist * Math.sin(ang), h.y - (.33 - .23 * corto - .092 * fin) * s, h.z + dist * Math.cos(ang));
-  const L = new THREE.Vector3(h.x, h.y - (.34 - .13 * corto - .12 * fin) * s, h.z);
-  const x = v ? 0 : -(gloria ? .205 : .248) * datos;
-  const y = v ? (gloria ? .02 : .082 + .046 * fin) * datos : (-.055 + .022 * fin) * datos;
+  // Abrir el encuadre junto con el paso para que la garra adelantada
+  // quepa también sobre el marcador en vertical.
+  const listo = paso(7.87, 8.42, t);
+  const alto = (1.68 - .42 * corto - .46 * fin + .58 * listo) * (v ? 1.34 : 1);
+  const ancho = v ? .63 + .81 * listo : 1.01 + 1.74 * listo;
+  const f = 38 - 5 * fin + 14 * listo, dist = s * Math.max(alto, ancho / cam.asp) / (2 * Math.tan(f * Math.PI / 360));
+  const P = new THREE.Vector3(h.x + dist * Math.sin(ang), h.y - (.33 - .23 * corto - .092 * fin + .16 * listo) * s, h.z + dist * Math.cos(ang));
+  const L = new THREE.Vector3(h.x, h.y - (.34 - .13 * corto - .12 * fin + .11 * listo) * s, h.z);
+  const x = v ? 0 : -(gloria ? .205 : .248 - .047 * listo) * datos;
+  const y = v ? (gloria ? .02 : .082 + .046 * fin + .055 * listo) * datos : (-.055 + .022 * fin) * datos;
   return { P, L, f, k: 11, x, y, vukan: a };
 }
 

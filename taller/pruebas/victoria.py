@@ -8,7 +8,14 @@ async () => {
   A.music(null);
   await A.efectos();
   window.voces = [];
+  window.apoyos = [];
   window.cortes = 0;
+  const pisada = A.S.paso;
+  A.S.paso = (id, fuerza) => {
+    const f = juego.f, a = juego.api.solo || (f?.gana ? f.aJ : f?.aR);
+    if (id === 'lobo' && a?.move === V.victoriaVukan) apoyos.push(a.mt);
+    return pisada(id, fuerza);
+  };
   const inicio = AudioBufferSourceNode.prototype.start;
   const parar = AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.stop = function(...args) {
@@ -22,6 +29,16 @@ async () => {
     }
     return inicio.apply(this, args);
   };
+  // En las dos crestas limpias de la vocal, contar ciclos durante 100 ms.
+  // Así se detecta también que se haya servido el MP3 anterior desde caché.
+  window.tono = t => {
+    const b = voces[0].fuente.buffer, x = b.getChannelData(0);
+    let ciclos = 0;
+    for (let i = Math.round((t - .05) * b.sampleRate); i < (t + .05) * b.sampleRate; i++) {
+      if (x[i] < 0 && x[i+1] >= 0) ciclos++;
+    }
+    return ciclos * 10;
+  };
   window.seguimiento = () => {
     const { THREE, cam, solo } = juego.api;
     const a = solo || (juego.f.gana ? juego.f.aJ : juego.f.aR);
@@ -33,7 +50,10 @@ async () => {
       return eje.dot(lente.clone().sub(u.uOjC.value).normalize());
     });
     const p = a.headC().project(cam.c);
-    return a.move === V.victoriaVukan && Math.abs(p.x) < .9 && Math.abs(p.y) < .75 &&
+    const garras = ['L', 'R'].map(lado => a.puno(lado).project(cam.c));
+    const ataque = a.tmp[K.lfz] > .42 && a.tmp[K.lz] > 1 && a.tmp[K.rz] < .6 &&
+                   a.tmp[K.spit] > 20 && garras.every(g => Math.abs(g.x) < .94 && Math.abs(g.y) < .8);
+    return ataque && a.move === V.victoriaVukan && Math.abs(p.x) < .9 && Math.abs(p.y) < .75 &&
            ojos.length === 2 && ojos.every(d => d > .99999);
   };
 }
@@ -49,7 +69,7 @@ def fin(j, gana, motivo, fps):
     j.g.evaluate("""([gana, por]) => {
       window.f = juego.f;
       window.a = gana ? f.aJ : f.aR;
-      voces.length = 0;
+      voces.length = apoyos.length = 0;
       f.practica = null;
       f.cn = por === 'nocaut' ? 10 : 0;
       f.final(gana, por);
@@ -63,30 +83,34 @@ def fin(j, gana, motivo, fps):
     assert j.js("a.tmp[f.K.hpit] < -50 && a.tmp[f.K.jaw] > 22")
     assert j.js("a.root.visible && !(f.gana ? f.aR : f.aJ).root.visible")
     assert j.js("voces.length === 1 && Math.abs(voces[0].t - V.RESPIRO) < .045 && voces[0].ritmo === 1")
+    assert j.js("tono(2.15) > 510 && tono(3.65) > 570 && tono(3.65) < 680")
     assert j.js("!!document.querySelector('#pant.aullido .fin #b1')")
     paso(2)
     assert j.js("a.tmp[f.K.hpit] < -58 && a.tmp[f.K.jaw] > 25")
-    paso(3.5)
+    paso(3.05)
+    assert j.js("a.tmp[K.lfy] > .03 && ['L','R'].every(l => Math.abs(a.puno(l).project(f.cam.c).x) < .82)")
+    paso(.45)
     assert j.js('seguimiento() && a.tmp[f.K.jaw] < 4')
     for _ in range(3):
         paso(2.5)
         assert j.js('seguimiento() && voces.length === 1')
+    assert j.js("apoyos.length === 1 && Math.abs(apoyos[0] - V.APOYO) < .05")
     print(yo, 'contra', rival, motivo, fps, 'FPS')
 
 
 def prueba():
     j = Juego(1280, 720, ls=avance(aj={'cal': 'media', 'mus': 0, 'son': 90, 'loc': 0}))
     try:
-        j.trae(A='audio', V='vukan')
+        j.trae(A='audio', V='vukan', K='rig.K')
         j.js(INICIO)
         fin(j, True, 'nocaut', 60)
         j.g.set_viewport_size({'width': 390, 'height': 844})
         j.js('juego.api.talla()')
         fin(j, False, 'decision', 30)
         j.js('juego.api.gloria("lobo")')
-        j.js("voces.length = 0")
+        j.js("voces.length = apoyos.length = 0")
         j.paso(10)
-        assert j.js('seguimiento() && voces.length === 1')
+        assert j.js('seguimiento() && voces.length === 1 && apoyos.length === 1')
         j.js('juego.api.prog().elegido = "momia"')
         j.pelea('lobo', "{practica:'libre'}")
         j.js("voces.length = 0")

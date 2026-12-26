@@ -59,6 +59,21 @@ ritmos => {
       if (mv?.golpe !== tipo || (mv.hand !== 'h' && mano !== mv.hand.toUpperCase())) error('movimiento o mano');
       if (!tapa) {
         if (a.move !== mv || Math.abs(a.mt - mv.hit) > .001) error('fotograma de impacto');
+        if (atacante === 'lobo' || atacante === 'momia') {
+          const { cuerpo, cuerpo_pelo, cabeza, cabeza_pelo, mascara } = a.ch.meshes;
+          const forma = (m, k) => m.morphTargetInfluences[m.morphTargetDictionary[k]];
+          for (const s of ['L', 'R']) {
+            const t = forma(cuerpo, 'tension' + s), activo = mv.both || mano === s;
+            if (!(activo ? t > .65 : t < .25)) error('tensión del brazo ' + s);
+          }
+          if (atacante === 'lobo') {
+            if (a.garras(mano).length !== 4) error('estelas de las garras');
+            if (!(forma(cabeza, 'grunido') > .3) || forma(cabeza, 'grunido') !== forma(cabeza_pelo, 'grunido') ||
+                forma(cuerpo, 'tension' + mano) !== forma(cuerpo_pelo, 'tension' + mano)) error('pelaje y piel');
+          } else if (!(forma(cabeza, 'sentencia') > .3) || forma(cabeza, 'sentencia') !== forma(mascara, 'sentencia')) {
+            error('expresión de la media máscara');
+          }
+        }
         const nombre = bajo ? 'dolorCuerpo' : tipo === 'upper' ? 'dolorArriba'
           : (tipo === 'jab' ? 'dolorJab' : 'dolor') + (lado * b.facing < 0 ? 'D' : 'I');
         const propia = _M[blanco + '_' + nombre];
@@ -85,6 +100,7 @@ ritmos => {
       f.input('guardia', false);
       for (let i = 0; i < fps; i++) avanza(dt);
       if (J.estado !== 'libre' || ['L','R'].some(s => a.ch.bones['hand' + s].scale.x !== 1)) error('recuperación');
+      if (a.brazos && a.brazos.pesos.some(t => t > .01)) error('brazo aún tenso al volver a la guardia');
       if (a.wings > .04 || b.wings > .04) error('alas sin recoger');
     }
     return casos;

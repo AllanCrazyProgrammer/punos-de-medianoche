@@ -43,6 +43,21 @@ def prueba(personaje, archivo):
         assert 0 <= p['F'].min() and p['F'].max() < len(p['V']), nombre
     if personaje == 'vesperia':
         assert all(partes[ala]['morphs'][0]['n'] == 'abrir' for ala in ('alaL', 'alaR'))
+    if personaje in ('lobo', 'momia'):
+        formas = {n: {k['n'] for k in p.get('morphs', [])} for n, p in partes.items()}
+        assert {'tensionL', 'tensionR'} <= formas['cuerpo']
+        prefijo = 'cadena' if personaje == 'lobo' else 'nemes'
+        assert all(prefijo + lado in rig.data.bones for lado in 'LR')
+        if personaje == 'momia':
+            assert 'sentencia' in formas['cabeza'] & formas['mascara']
+        else:
+            assert 'grunido' in formas['cabeza']
+            assert np.ptp(partes['cabeza']['COL'][:, 3]) > 0
+            for lado in 'LR':
+                garra = partes['garras' + lado]
+                assert len(garra['puntas']) == 4
+                for punta in garra['puntas']:
+                    assert np.linalg.norm(garra['V'] - punta, axis=1).min() < 1e-5
     if personaje == 'lobo':
         assert all(partes[k]['FUR'][:, 3].max() > 0 for k in ('cabeza', 'mandibula', 'cuerpo'))
 

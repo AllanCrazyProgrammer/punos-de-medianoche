@@ -82,7 +82,7 @@ export class Duelo extends Fight {
       case 'cn': if (this.fase === 'cuentaR') { this.cn = m.c; S.count(m.c); this.ui.cuenta(m.c, 'R'); this.pulso = 1; } break;
       case 'lv': this.seLevanta(m); break;
       case 'ko': this.final(true, 'nocaut'); break;
-      case 'bu': if (this.fase === 'cuentaJ' && !this.aR.move) { this.aR.play(M.provoca); S.growl(this.cr.voz, 1, .7); } break;
+      case 'bu': if (this.fase === 'cuentaJ' && (!this.aR.move || this.aR.move.derribo)) { this.aR.play(M.provoca); S.growl(this.cr.voz, 1, .7); } break;
       case 'ln': super.slow(m.a, m.d); break;
       case 'fn': this.final(m.g === 1, 'decision'); break;
       case 'ex': this.reloj = m.t; this.ui.rotulo && this.ui.rotulo('Empate', 'Veinte segundos más'); break;

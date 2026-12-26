@@ -13,46 +13,86 @@ export function par(id, t, m, solo = null) {
   m.golpe = t;
   if (!solo) both(id + '_' + t, m); const ks = m.keys, n0 = m.n0 || 0, t0 = ks[n0][0], W = .62, hd = Math.max(.13, Math.min(.17, (m.hit - t0) * 1.25)), kf = hd / (m.hit - t0), g = m.hit;
   const kr = [[.42, mez(m.av, .84), 'io'], [W, m.av, 'out']]; for (const [t1, p, e] of ks.slice(n0 + 1)) kr.push([t1 <= g ? W + (t1 - t0) * kf : W + hd + (t1 - g) * 1.8, p, e]);
-  const r = { golpe: t, ascenso: m.ascenso, hand: m.hand, both: m.both, recto: m.recto, lejos: m.lejos, cruz: m.cruz, junto: m.junto, rev: m.rev, g: m.g, trail: 1, wind: W, hit: W + hd, aim: [W, W + hd + .10], keys: kr }; if (solo) solo(id + '_' + DE[t], r); else both(id + '_' + DE[t], r);
+  const r = { golpe: t, rostro: m.rostro, ascenso: m.ascenso, hand: m.hand, both: m.both, recto: m.recto, lejos: m.lejos, cruz: m.cruz, junto: m.junto, rev: m.rev, g: m.g, trail: 1, wind: W, hit: W + hd, aim: [W, W + hd + .10], keys: kr }; if (solo) solo(id + '_' + DE[t], r); else both(id + '_' + DE[t], r);
 }
 // golpe que no es parejo: el de la izquierda es uno y el de la derecha otro (los dos se escriben como si fueran de la izquierda)
 function dispar(id, t, mi, md) { const I = (n, m) => def(n + 'I', { ...m, side: -1 }), R = (n, m) => { const q = mirrorMove(m); q.side = 1; def(n + 'D', q); }; for (const [m, f] of [[mi, I], [md, R]]) { par(id, t, m, f); f(id + '_' + t, m); } }
 
+// La cara se adelanta al puño para que los resortes de los gestos alcancen
+// el máximo al contacto, incluso si se alarga el aviso del rival.
+function esfuerzo(m, t) {
+  const jab = m.golpe === 'jab', falta = m.hit - t;
+  const carga = Math.min(m.hit, jab ? .16 : .32), regreso = jab ? .09 : .19;
+  const sube = THREE.MathUtils.smoothstep(carga - falta, 0, carga * .64);
+  return sube * (1 - THREE.MathUtils.smoothstep(-falta, 0, regreso)) * (jab ? .76 : 1);
+}
+function grunido(t, g, I) {
+  const k = esfuerzo(this, t), lado = this.both ? 0 : this.hand === 'l' ? 1 : -1;
+  // El labio sube antes por el lado que ataca. Se recoge la lengua.
+  g[I.grL] += (1.04 + .28 * lado - g[I.grL]) * k;
+  g[I.grR] += (1.04 - .28 * lado - g[I.grR]) * k;
+  g[I.fr] += (1.13 - g[I.fr]) * k;
+  g[I.ti] += (1.04 - g[I.ti]) * k;
+  g[I.ja] += (.38 - g[I.ja]) * k;
+  g[I.le] *= 1 - k;
+  g[I.or] += (.87 - g[I.or]) * k;
+  g[I.pe] += (1 - g[I.pe]) * k;
+  g[I.lu] += (1.85 - g[I.lu]) * k;
+}
+function sentencia(t, g, I) {
+  const k = esfuerzo(this, t), suelta = THREE.MathUtils.smoothstep(t - this.hit, -.078, .012);
+  // Primero aprieta los dientes. Al soltar el mazo, cae la mandíbula con
+  // un ligero desplazamiento hacia el lado libre de la máscara.
+  g[I.ja] += (-.54 + 1.13 * suelta - g[I.ja]) * k;
+  g[I.jx] += (.57 * suelta - g[I.jx]) * k;
+  g[I.ciL] += (-1.08 - g[I.ciL]) * k;
+  g[I.ciR] += (-.78 - g[I.ciR]) * k;
+  g[I.fr] += (1.15 - g[I.fr]) * k;
+  g[I.grL] += (1.1 - g[I.grL]) * k;
+  g[I.grR] += (.68 - g[I.grR]) * k;
+  g[I.ti] += (1.1 - g[I.ti]) * k;
+  g[I.lu] += (2.55 - g[I.lu]) * k;
+}
+
 // ------------------------------------------------ Vukan: agachado, salvaje, a garrazos
 // El jab vuelve por la misma línea. El otro guante se queda protegiendo la mandíbula.
-par('lobo', 'jab', { hand: 'l', recto: 1, hit: .115, aim: [.036, .155], trail: 1, keys: [
-  [.038, { lx: .28, ly: 1.51, lz: .32, le: 38, lr: 48, syaw: 8, pyaw: 3, spit: 10, pz: -.015, jaw: 9 }, 'out'],
-  [.115, { lx: .06, ly: 1.64, lz: .98, le: 45, lr: 86, syaw: -24, pyaw: -14, spit: 15, pz: .17, lfz: .38, srol: -4, jaw: 19, hpit: -4, rx: -.19, ry: 1.48, rz: .36 }, 'in'],
-  [.152, { lx: .09, ly: 1.60, lz: .84, le: 44, lr: 80, syaw: -21, pyaw: -12, spit: 13, pz: .15, lfz: .37, srol: -3, jaw: 15, rx: -.20, ry: 1.46, rz: .36 }, 'out'],
-  [.219, { lx: .22, ly: 1.50, lz: .40, le: 34, lr: 56, syaw: -5, pyaw: -4, spit: 11, pz: .04, lfz: .31, jaw: 10 }, 'out'], [.30, {}, 'io']],
-  av: { lx: .32, ly: 1.74, lz: .16, le: 54, lr: 32, syaw: 28, pyaw: 11, spit: 4, srol: 8, pz: -.12, jaw: 26, ear: 20, rx: -.16, ry: 1.44, rz: .49 } });
+par('lobo', 'jab', { rostro: grunido, hand: 'l', recto: 1, hit: .115, aim: [.036, .155], trail: 1, keys: [
+  [.038, { lx: .31, ly: 1.51, lz: .29, le: 38, lr: 48, syaw: 13, pyaw: 6, spit: 15, pz: -.025, jaw: 6, py: -.24, hrol: -4 }, 'out'],
+  [.082, { lx: .23, ly: 1.56, lz: .51, le: 41, lr: 61, syaw: 2, pyaw: -11, spit: 14, py: -.19, pz: .07, rfp: 11, lfz: .33, jaw: 15, rx: -.18, ry: 1.48, rz: .35 }, 'in'],
+  [.115, { lx: .06, ly: 1.64, lz: .98, le: 45, lr: 86, syaw: -24, pyaw: -14, spit: 15, pz: .17, lfz: .38, srol: -4, jaw: 22, hpit: -4, rx: -.19, ry: 1.48, rz: .36, shrug: 7, hrol: 3, rfp: 14 }, 'in'],
+  [.152, { lx: .05, ly: 1.59, lz: .89, le: 44, lr: 80, syaw: -28, pyaw: -16, spit: 18, pz: .19, lfz: .37, srol: -3, jaw: 15, rx: -.20, ry: 1.46, rz: .36, rfp: 13, hrol: 5, shrug: 3 }, 'out'],
+  [.219, { lx: .17, ly: 1.55, lz: .42, le: 34, lr: 56, syaw: -2, pyaw: -5, spit: 13, pz: .04, lfz: .31, jaw: 10, hpit: 4, ear: 9 }, 'out'], [.30, {}, 'io']],
+  av: { lx: .32, ly: 1.74, lz: .16, le: 54, lr: 32, syaw: 28, pyaw: 11, spit: 4, srol: 8, pz: -.12, jaw: 26, ear: 20, rx: -.16, ry: 1.44, rz: .49, py: -.25, hrol: -7 } });
 // Primero giran los pies y la cadera, luego viajan el codo y los nudillos en un arco corto.
-par('lobo', 'gancho', { hand: 'l', hit: .20, aim: [.123, .255], trail: 1, keys: [
-  [.09, { lx: .54, ly: 1.42, lz: .18, le: 67, lr: 28, syaw: 32, pyaw: 16, py: -.15, spit: 16, srol: 10, pz: -.04, jaw: 20, hyaw: -8, rx: -.19, ry: 1.40, rz: .37 }, 'out'],
-  [.142, { lx: .65, ly: 1.55, lz: .43, le: 87, lr: 52, syaw: 17, pyaw: -13, py: -.12, spit: 13, pz: .07, lfz: .35, rfp: 14, jaw: 26, rx: -.19, ry: 1.44, rz: .38 }, 'in'],
-  [.20, { lx: .08, ly: 1.62, lz: .84, le: 94, lr: 72, syaw: -34, pyaw: -29, spit: 14, pz: .27, lfz: .42, rfp: 24, srol: -6, jaw: 32, rx: -.21, ry: 1.46, rz: .35 }, 'lin'],
-  [.278, { lx: -.31, ly: 1.52, lz: .56, le: 84, lr: 78, syaw: -50, pyaw: -35, spit: 18, pz: .22, lfz: .42, rfp: 20, srol: -10, hyaw: 8, jaw: 23, py: -.10, rx: -.22, ry: 1.42, rz: .33 }, 'out'],
-  [.36, { lx: .04, ly: 1.39, lz: .42, le: 56, lr: 62, syaw: -20, pyaw: -14, spit: 13, pz: .09, lfz: .34, jaw: 12 }, 'io'], [.47, {}, 'io']],
-  av: { lx: .78, ly: 1.53, lz: .02, le: 82, lr: 22, syaw: 48, pyaw: 22, py: -.22, spit: 16, srol: 16, pz: -.12, jaw: 30, ear: 24, hyaw: -8, rx: -.20, ry: 1.37, rz: .42 } });
-par('lobo', 'cuerpo', { hand: 'l', hit: .155, aim: [.074, .218], trail: 1, keys: [
-  [.075, { lx: .38, ly: .91, lz: .20, le: 23, lr: 6, syaw: 24, pyaw: 10, py: -.34, spit: 29, srol: 14, hpit: -14, jaw: 14, lfx: .29, rx: -.19, ry: 1.17, rz: .42 }, 'out'],
-  [.155, { lx: .10, ly: 1.06, lz: .92, le: 26, lr: 32, syaw: -27, pyaw: -22, py: -.32, spit: 26, pz: .25, hpit: -14, lfz: .46, srol: 6, jaw: 23, rx: -.23, ry: 1.19, rz: .40 }, 'in'],
-  [.21, { lx: -.02, ly: 1.10, lz: .79, le: 28, lr: 34, syaw: -34, pyaw: -26, py: -.29, spit: 24, pz: .24, hpit: -10, lfz: .46, jaw: 17, rx: -.23, ry: 1.21, rz: .38 }, 'out'],
-  [.287, { lx: .22, ly: 1.14, lz: .36, le: 24, lr: 28, syaw: -12, pyaw: -8, py: -.17, spit: 17, pz: .07, hpit: -6, jaw: 9 }, 'io'], [.37, {}, 'io']],
-  av: { lx: .51, ly: .74, lz: .05, le: 28, lr: -12, syaw: 36, pyaw: 14, py: -.46, spit: 38, srol: 20, hpit: -18, pz: -.08, jaw: 28, ear: 24, lfx: .32 } });
+par('lobo', 'gancho', { rostro: grunido, hand: 'l', hit: .20, aim: [.123, .255], trail: 1, keys: [
+  [.09, { lx: .57, ly: 1.36, lz: .14, le: 67, lr: 28, syaw: 37, pyaw: 19, py: -.28, spit: 23, srol: 15, pz: -.072, jaw: 10, hyaw: -8, rx: -.19, ry: 1.40, rz: .37, px: .09, hpit: -10 }, 'out'],
+  [.142, { lx: .65, ly: 1.55, lz: .35, le: 87, lr: 52, syaw: 21, pyaw: -16, py: -.18, spit: 19, pz: .045, lfz: .35, rfp: 21, jaw: 26, rx: -.19, ry: 1.44, rz: .38, px: .027, lfr: -8, hpit: -6, hrol: -7 }, 'in'],
+  [.20, { lx: .08, ly: 1.62, lz: .84, le: 94, lr: 72, syaw: -34, pyaw: -29, spit: 14, pz: .27, lfz: .42, rfp: 30, srol: -6, jaw: 32, rx: -.21, ry: 1.46, rz: .35, lfr: -10, shrug: 9, hyaw: 6, hrol: 5 }, 'lin'],
+  [.238, { lx: -.13, ly: 1.59, lz: .78, le: 97, lr: 83, syaw: -50, pyaw: -38, spit: 18, pz: .29, lfz: .43, rfp: 32, srol: -11, hrol: 7, hyaw: 8, shrug: 5, jaw: 31, py: -.13, rx: -.22, ry: 1.48, rz: .34 }, 'out'],
+  [.278, { lx: -.37, ly: 1.52, lz: .56, le: 84, lr: 78, syaw: -55, pyaw: -37, spit: 18, pz: .22, lfz: .42, rfp: 20, srol: -14, hyaw: 8, jaw: 23, py: -.10, rx: -.22, ry: 1.51, rz: .33, hrol: 9, px: -.06 }, 'out'],
+  [.36, { lx: -.042, ly: 1.41, lz: .36, le: 59, lr: 62, syaw: -25, pyaw: -11, spit: 13, pz: .09, lfz: .34, jaw: 12, hrol: 4, py: -.23, ear: 15 }, 'io'], [.47, {}, 'io']],
+  av: { lx: .78, ly: 1.53, lz: .02, le: 82, lr: 22, syaw: 48, pyaw: 22, py: -.33, spit: 22, srol: 16, pz: -.12, jaw: 30, ear: 24, hyaw: -8, rx: -.20, ry: 1.37, rz: .42, px: .08, hpit: -12 } });
+par('lobo', 'cuerpo', { rostro: grunido, hand: 'l', hit: .155, aim: [.074, .218], trail: 1, keys: [
+  [.075, { lx: .41, ly: .91, lz: .13, le: 23, lr: 6, syaw: 24, pyaw: 10, py: -.39, spit: 29, srol: 19, hpit: -14, jaw: 8, lfx: .29, rx: -.19, ry: 1.17, rz: .42, px: .088, pz: -.061 }, 'out'],
+  [.121, { lx: .34, ly: .92, lz: .44, le: 20, lr: 14, syaw: 8, pyaw: -11, py: -.38, px: .032, pz: .09, spit: 31, srol: 12, hpit: -16, lfz: .39, rfp: 16, jaw: 15, rx: -.19, ry: 1.22, rz: .42 }, 'in'],
+  [.155, { lx: .10, ly: 1.06, lz: .92, le: 26, lr: 32, syaw: -27, pyaw: -22, py: -.32, spit: 26, pz: .25, hpit: -14, lfz: .46, srol: 6, jaw: 22, rx: -.23, ry: 1.19, rz: .40, lfr: -9, rfp: 23, shrug: 5, hrol: -6 }, 'in'],
+  [.21, { lx: -.07, ly: 1.14, lz: .77, le: 28, lr: 34, syaw: -40, pyaw: -32, py: -.29, spit: 28, pz: .264, hpit: -10, lfz: .46, jaw: 17, rx: -.23, ry: 1.21, rz: .38, rfp: 20, px: -.065, srol: -2 }, 'out'],
+  [.287, { lx: .20, ly: 1.14, lz: .33, le: 24, lr: 28, syaw: -12, pyaw: -8, py: -.25, spit: 17, pz: .07, hpit: -10, jaw: 9, ear: 15 }, 'io'], [.37, {}, 'io']],
+  av: { lx: .51, ly: .74, lz: .05, le: 28, lr: -12, syaw: 36, pyaw: 14, py: -.46, spit: 38, srol: 20, hpit: -18, pz: -.08, jaw: 28, ear: 24, lfx: .32, px: .1 } });
 // Flexión, impulso de la pierna trasera y salida por debajo de la barbilla.
-par('lobo', 'upper', { hand: 'l', hit: .30, aim: [.205, .365], trail: 1, keys: [
-  [.16, { lx: .36, ly: .73, lz: .12, le: 22, lr: -18, rx: -.23, ry: 1.02, rz: .44, syaw: 29, pyaw: 11, py: -.46, spit: 32, srol: 12, pz: -.05, hpit: -19, jaw: 18, ear: 26, px: -.08 }, 'out'],
-  [.225, { lx: .28, ly: .93, lz: .41, le: 20, lr: -40, rx: -.22, ry: 1.18, rz: .37, syaw: 16, pyaw: -10, py: -.30, spit: 23, pz: .08, lfz: .34, rfp: 16, jaw: 26, px: -.16 }, 'in'],
-  [.30, { lx: .08, ly: 1.62, lz: .83, le: 17, lr: -66, rx: -.22, ry: 1.43, rz: .32, syaw: -30, pyaw: -24, py: -.01, spit: 1, pz: .23, x3: .075, lfz: .36, lfp: 6, rfp: 36, jaw: 36, px: -.20, hpit: -10 }, 'lin'],
-  [.398, { lx: -.07, ly: 2.14, lz: .48, le: 18, lr: -78, rx: -.24, ry: 1.48, rz: .23, syaw: -42, pyaw: -30, py: .03, spit: -12, hpit: -17, pz: .22, x3: .13, lfz: .30, lfp: 14, rfp: 40, jaw: 32, px: -.18 }, 'out'],
-  [.535, { lx: .14, ly: 1.60, lz: .38, le: 27, lr: -12, py: -.19, pz: .09, syaw: -15, pyaw: -12, spit: 19, hpit: -7, lfz: .30, jaw: 14, px: -.07 }, 'io'], [.70, {}, 'io']],
-  av: { lx: .46, ly: .56, lz: -.04, le: 24, lr: -20, rx: -.27, ry: .97, rz: .34, syaw: 38, pyaw: 14, py: -.58, spit: 38, srol: 14, pz: -.10, hpit: -25, jaw: 28, ear: 32 } });
-def('lobo_cruz', { hand: 'l', both: 1, cruz: 1, hit: .20, aim: [.12, .27], trail: 1, side: 0, keys: [
+par('lobo', 'upper', { rostro: grunido, hand: 'l', hit: .30, aim: [.205, .365], trail: 1, keys: [
+  [.16, { lx: .36, ly: .73, lz: .12, le: 22, lr: -18, rx: -.23, ry: 1.02, rz: .44, syaw: 35, pyaw: 11, py: -.51, spit: 32, srol: 12, pz: -.09, hpit: -17, jaw: 10, ear: 15, px: -.044, hrol: -9 }, 'out'],
+  [.225, { lx: .28, ly: .84, lz: .36, le: 20, lr: -40, rx: -.22, ry: 1.18, rz: .37, syaw: 21, pyaw: -17, py: -.37, spit: 23, pz: .055, lfz: .34, rfp: 25, jaw: 26, px: -.12, hpit: -13, srol: 11 }, 'in'],
+  [.30, { lx: .08, ly: 1.62, lz: .83, le: 17, lr: -66, rx: -.22, ry: 1.43, rz: .32, syaw: -30, pyaw: -24, py: -.01, spit: 1, pz: .23, x3: .075, lfz: .36, lfp: 6, rfp: 36, jaw: 36, px: -.20, hpit: -10, shrug: 11, srol: -6, hrol: 6 }, 'lin'],
+  [.348, { lx: .01, ly: 1.95, lz: .72, le: 17, lr: -75, rx: -.23, ry: 1.49, rz: .30, syaw: -43, pyaw: -32, spit: -7, hpit: -16, pz: .26, x3: .115, py: .04, lfz: .34, lfp: 10, rfp: 45, srol: -10, shrug: 8, jaw: 35, px: -.21 }, 'out'],
+  [.398, { lx: -.15, ly: 2.15, lz: .48, le: 18, lr: -78, rx: -.24, ry: 1.48, rz: .23, syaw: -49, pyaw: -34, py: .03, spit: -12, hpit: -17, pz: .22, x3: .13, lfz: .30, lfp: 19, rfp: 40, jaw: 32, px: -.18, srol: -11, hrol: 8 }, 'out'],
+  [.535, { lx: .14, ly: 1.53, lz: .38, le: 27, lr: -12, py: -.255, pz: .09, syaw: -15, pyaw: -12, spit: 19, hpit: -7, lfz: .30, jaw: 14, px: -.07, rfp: 15, ear: 18, hrol: -5 }, 'io'], [.70, {}, 'io']],
+  av: { lx: .46, ly: .56, lz: -.04, le: 24, lr: -20, rx: -.27, ry: .97, rz: .34, syaw: 38, pyaw: 14, py: -.58, spit: 38, srol: 14, pz: -.10, hpit: -25, jaw: 28, ear: 32, hrol: -9 } });
+def('lobo_cruz', { rostro: grunido, hand: 'l', both: 1, cruz: 1, hit: .20, aim: [.12, .27], trail: 1, side: 0, keys: [
   [.12, { lx: .70, ly: 2.02, lz: .0, rx: -.70, ry: 2.02, rz: .0, le: 74, re: 74, lr: 10, rr: 10, pyaw: 0, syaw: 0, spit: -14, py: -.12, pz: -.06, hpit: 4, jaw: 36, ear: 30 }, 'out'],
   [.20, { lx: -.05, ly: 1.60, lz: .92, rx: .05, ry: 1.60, rz: .92, le: 60, re: 60, pyaw: 0, syaw: 0, spit: 22, pz: .30, lfz: .46, jaw: 40, hpit: -6 }, 'in'],
   [.30, { lx: -.56, ly: 1.02, lz: .50, rx: .56, ry: 1.02, rz: .50, le: 50, re: 50, pyaw: 0, syaw: 0, spit: 44, py: -.28, pz: .32, lfz: .46, hpit: -14, jaw: 34 }, 'out'], [.62, {}, 'io']] });
-both('lobo_luna', { hand: 'l', ascenso: 1, hit: .34, aim: [.23, .42], trail: 1, keys: [
+both('lobo_luna', { rostro: grunido, hand: 'l', ascenso: 1, hit: .34, aim: [.23, .42], trail: 1, keys: [
   [.19, { lx: .40, ly: .48, lz: -.20, rx: -.42, ry: .60, rz: -.06, le: 30, re: 30, syaw: 40, pyaw: 14, py: -.62, spit: 48, srol: 14, pz: -.06, hpit: -30, jaw: 20, ear: 34 }, 'out'],
   [.28, { lx: .20, ly: 1.16, lz: .66, le: 20, lr: -50, rx: -.44, ry: .96, rz: -.10, syaw: -4, pyaw: -14, py: -.08, spit: 6, pz: .16, x3: .20, rfp: 40, jaw: 34, px: -.22 }, 'in'],
   [.34, { lx: .03, ly: 1.74, lz: .82, le: 12, lr: -75, rx: -.50, ry: 1.0, rz: -.26, syaw: -38, pyaw: -30, py: .04, spit: -10, pz: .24, x3: .32, lfy: .22, lfz: .14, lfp: 36, rfy: .10, rfp: 50, jaw: 42, px: -.26 }, 'lin'],
@@ -66,50 +106,53 @@ both('muerde', { hand: 'h', hit: .17, aim: [.08, .27], keys: [
 
 // ------------------------------------------------ Neferkal: rigido, pesado, vendas que llegan lejos
 // La venda anuncia el golpe con la mano alta. Conserva algo de alcance al soltarla.
-par('momia', 'jab', { hand: 'l', hit: .17, lejos: .25, aim: [.08, .245], keys: [
-  [.085, { lx: .40, ly: 1.76, lz: .14, le: 49, lr: 12, syaw: 23, pyaw: 9, spit: -4, pz: -.06, hpit: 4 }, 'out'],
-  [.139, { lx: .26, ly: 1.65, lz: .66, le: 38, lr: 34, syaw: 4, pyaw: -7, spit: 4, pz: .03, lfz: .29, jaw: 12 }, 'in'],
-  [.17, { lx: .06, ly: 1.58, lz: .98, le: 31, lr: 62, syaw: -26, pyaw: -16, spit: 15, pz: .13, lfz: .35, jaw: 20, rx: -.19, ry: 1.40, rz: .46 }, 'lin'],
-  [.244, { lx: .08, ly: 1.46, lz: .84, le: 30, lr: 60, syaw: -28, pyaw: -20, spit: 17, pz: .15, lfz: .36, jaw: 13 }, 'out'],
-  [.332, { lx: .15, ly: 1.39, lz: .46, le: 29, lr: 50, syaw: -10, pyaw: -8, spit: 8, pz: .04 }, 'io'], [.44, {}, 'io']],
-  av: { lx: .49, ly: 1.88, lz: .04, le: 59, lr: 4, syaw: 33, pyaw: 12, spit: -6, pz: -.12, hpit: 6, jaw: 19, rx: -.15, ry: 1.40, rz: .51 } });
-par('momia', 'gancho', { hand: 'l', hit: .26, aim: [.18, .32], trail: 1, keys: [
-  [.15, { lx: .72, ly: 1.44, lz: .04, le: 57, lr: 12, syaw: 42, pyaw: 19, spit: 2, srol: 6, pz: -.07, hyaw: -6, rx: -.14, ry: 1.36, rz: .46 }, 'out'],
-  [.21, { lx: .74, ly: 1.53, lz: .49, le: 73, lr: 41, syaw: 12, pyaw: -8, spit: 8, pz: .11, lfz: .34, rfp: 10 }, 'in'],
-  [.26, { lx: .06, ly: 1.58, lz: .88, le: 87, lr: 71, syaw: -39, pyaw: -29, spit: 12, pz: .25, lfz: .42, rfp: 20, srol: -6, jaw: 25, rx: -.18, ry: 1.39, rz: .43 }, 'lin'],
-  [.37, { lx: -.43, ly: 1.45, lz: .52, le: 76, lr: 72, syaw: -57, pyaw: -39, spit: 17, pz: .24, lfz: .42, rfp: 17, hyaw: 9, jaw: 17 }, 'out'],
-  [.49, { lx: -.10, ly: 1.36, lz: .42, le: 45, lr: 52, syaw: -23, pyaw: -15, spit: 10, pz: .08, lfz: .34 }, 'io'], [.62, {}, 'io']],
-  av: { lx: .84, ly: 1.49, lz: -.06, le: 66, lr: 10, syaw: 50, pyaw: 23, spit: -3, srol: 7, pz: -.12, hyaw: -6, jaw: 20, rx: -.14, ry: 1.34, rz: .48 } });
+par('momia', 'jab', { rostro: sentencia, hand: 'l', hit: .17, lejos: .25, aim: [.08, .245], keys: [
+  [.085, { lx: .40, ly: 1.82, lz: .14, le: 49, lr: 12, syaw: 27, pyaw: 13, spit: -4, pz: -.098, hpit: 4, py: -.105, hrol: 13, shrug: 6, jaw: 0 }, 'out'],
+  [.139, { lx: .26, ly: 1.73, lz: .57, le: 38, lr: 34, syaw: 9, pyaw: -11, spit: 4, pz: .03, lfz: .29, jaw: 12, lfr: -4, py: -.096, hrol: 9, rfp: 9, hpit: 2 }, 'in'],
+  [.17, { lx: .06, ly: 1.58, lz: .98, le: 31, lr: 62, syaw: -26, pyaw: -16, spit: 15, pz: .13, lfz: .35, jaw: 20, rx: -.19, ry: 1.40, rz: .46, shrug: 8, hrol: -3, rfp: 12 }, 'lin'],
+  [.244, { lx: .08, ly: 1.40, lz: .90, le: 30, lr: 60, syaw: -32, pyaw: -22, spit: 17, pz: .16, lfz: .36, jaw: 13, hrol: -6, hpit: 1, shrug: -3, rfp: 12, ry: 1.36, rz: .46 }, 'out'],
+  [.332, { lx: .15, ly: 1.32, lz: .46, le: 29, lr: 50, syaw: -15, pyaw: -11, spit: 8, pz: .04, hrol: 1, py: -.13, jaw: 5 }, 'io'], [.44, {}, 'io']],
+  av: { lx: .49, ly: 1.88, lz: .04, le: 59, lr: 4, syaw: 33, pyaw: 12, spit: -6, pz: -.12, hpit: 6, jaw: 4, rx: -.15, ry: 1.40, rz: .51, hrol: 14, py: -.12 } });
+par('momia', 'gancho', { rostro: sentencia, hand: 'l', hit: .26, aim: [.18, .32], trail: 1, keys: [
+  [.15, { lx: .70, ly: 1.52, lz: .02, le: 57, lr: 12, syaw: 45, pyaw: 24, spit: 2, srol: 12, pz: -.12, hyaw: -6, rx: -.14, ry: 1.36, rz: .46, py: -.20, hrol: 11, px: .095, jaw: 0 }, 'out'],
+  [.21, { lx: .79, ly: 1.61, lz: .40, le: 73, lr: 41, syaw: 20, pyaw: -13, spit: 8, pz: .066, lfz: .34, rfp: 16, py: -.155, lfr: -11, jaw: 3, hrol: 7, px: .06, ry: 1.43, rx: -.16, rz: .45 }, 'in'],
+  [.26, { lx: .06, ly: 1.58, lz: .88, le: 87, lr: 71, syaw: -39, pyaw: -29, spit: 12, pz: .25, lfz: .42, rfp: 24, srol: -6, jaw: 25, rx: -.18, ry: 1.39, rz: .43, shrug: 7, hrol: -4 }, 'lin'],
+  [.302, { lx: -.16, ly: 1.53, lz: .81, le: 91, lr: 80, syaw: -53, pyaw: -39, spit: 16, pz: .27, lfz: .44, rfp: 25, srol: -9, hrol: -8, hyaw: 7, py: -.13, px: -.042, jaw: 29, rx: -.18, ry: 1.43, rz: .42 }, 'out'],
+  [.37, { lx: -.49, ly: 1.34, lz: .52, le: 76, lr: 72, syaw: -61, pyaw: -38, spit: 17, pz: .24, lfz: .42, rfp: 17, hyaw: 9, jaw: 21, py: -.185, hrol: -10, srol: -9, px: -.09 }, 'out'],
+  [.49, { lx: -.16, ly: 1.27, lz: .42, le: 45, lr: 52, syaw: -23, pyaw: -15, spit: 10, pz: .105, lfz: .34, hrol: -2, hpit: 8, py: -.14 }, 'io'], [.62, {}, 'io']],
+  av: { lx: .84, ly: 1.49, lz: -.06, le: 66, lr: 10, syaw: 50, pyaw: 23, spit: -3, srol: 7, pz: -.12, hyaw: -6, jaw: 3, rx: -.14, ry: 1.34, rz: .48, py: -.23, px: .08, hrol: 13 } });
 // El empujón de tumba se planta con los dos puños, hace presión y recoge los codos.
-par('momia', 'cuerpo', { hand: 'l', both: 1, hit: .19, aim: [.09, .275], keys: [
-  [.10, { lx: .21, ly: 1.20, lz: .18, rx: -.21, ry: 1.20, rz: .18, le: 52, re: 52, lr: -30, rr: -30, pyaw: 0, syaw: 0, spit: 1, py: -.18, pz: -.11, px: .08, srol: 4 }, 'out'],
-  [.19, { lx: .13, ly: 1.13, lz: .96, rx: -.13, ry: 1.13, rz: .96, le: 36, re: 36, lr: -20, rr: -20, pyaw: 0, syaw: 0, spit: 23, py: -.26, pz: .28, lfz: .45, jaw: 22, px: .10, srol: 5, hpit: -6 }, 'in'],
-  [.262, { lx: .13, ly: 1.12, lz: .95, rx: -.13, ry: 1.12, rz: .95, le: 37, re: 37, lr: -20, rr: -20, pyaw: 0, syaw: 0, spit: 26, py: -.27, pz: .31, lfz: .46, jaw: 17, px: .10, srol: 5, hpit: -6 }, 'out'],
-  [.36, { lx: .22, ly: 1.12, lz: .47, rx: -.22, ry: 1.12, rz: .47, le: 48, re: 48, pyaw: 0, syaw: 0, spit: 14, py: -.17, pz: .08, lfz: .36, jaw: 12 }, 'io'], [.48, {}, 'io']],
-  av: { lx: .25, ly: 1.18, lz: .13, rx: -.25, ry: 1.18, rz: .13, le: 60, re: 60, lr: -30, rr: -30, pyaw: 0, syaw: 0, spit: -6, py: -.22, pz: -.18, jaw: 24, hpit: 10 } });
-par('momia', 'upper', { hand: 'l', hit: .34, aim: [.24, .407], trail: 1, keys: [
-  [.20, { lx: -.09, ly: 1.18, lz: .32, rx: .10, ry: 1.37, rz: .41, le: 43, re: 47, lr: 82, rr: 90, py: -.40, spit: 14, hpit: 17, syaw: 12, pyaw: 5 }, 'out'],
-  [.28, { lx: .16, ly: .90, lz: .49, le: 17, lr: -28, rx: -.13, ry: 1.28, rz: .40, re: 38, rr: 62, py: -.31, spit: 12, pz: .11, syaw: 6, pyaw: -8, lfz: .34, jaw: 18, px: -.14 }, 'in'],
-  [.34, { lx: .06, ly: 1.62, lz: .84, le: 14, lr: -62, rx: -.19, ry: 1.42, rz: .35, re: 34, rr: 57, py: -.04, spit: -3, pz: .24, syaw: -26, pyaw: -18, lfz: .38, jaw: 30, hpit: -9, px: -.17, rfp: 17 }, 'lin'],
-  [.47, { lx: .03, ly: 2.18, lz: .39, le: 16, lr: -70, rx: -.20, ry: 1.38, rz: .31, re: 34, rr: 62, py: .04, spit: -17, hpit: -20, pz: .22, syaw: -35, pyaw: -24, lfz: .38, jaw: 30, rfp: 24, px: -.16 }, 'out'],
-  [.60, { lx: .16, ly: 1.51, lz: .36, le: 32, lr: 15, py: -.12, spit: 11, pz: .08, syaw: -16, pyaw: -10, jaw: 13 }, 'io'], [.76, {}, 'io']],
-  av: { lx: -.10, ly: 1.22, lz: .29, rx: .10, ry: 1.39, rz: .39, le: 46, re: 46, lr: 90, rr: 90, py: -.49, spit: 17, hpit: 22, syaw: 9, pyaw: 3, jaw: 8 } });
-both('momia_nudo', { hand: 'r', hit: .50, aim: [.40, .60], keys: [
+par('momia', 'cuerpo', { rostro: sentencia, hand: 'l', both: 1, hit: .19, aim: [.09, .275], keys: [
+  [.10, { lx: .25, ly: 1.25, lz: .18, rx: -.25, ry: 1.25, rz: .18, le: 64, re: 64, lr: -30, rr: -30, pyaw: 0, syaw: 0, spit: 1, py: -.231, pz: -.16, px: -.055, srol: 4, prol: 2, jaw: 1, hrol: 0 }, 'out'],
+  [.154, { lx: .18, ly: 1.14, lz: .44, rx: -.18, ry: 1.14, rz: .44, le: 41, re: 41, lr: -22, rr: -22, py: -.29, pyaw: 0, syaw: 0, spit: 12, pz: .07, px: -.11, srol: 10, prol: 4, hrol: 4, lfz: .39, rfp: 13, jaw: 6 }, 'in'],
+  [.19, { lx: .13, ly: 1.13, lz: .96, rx: -.13, ry: 1.13, rz: .96, le: 36, re: 36, lr: -20, rr: -20, pyaw: 0, syaw: 0, spit: 23, py: -.26, pz: .28, lfz: .45, jaw: 23, px: -.15, srol: 14, prol: 6, hpit: -6, shrug: 8, hrol: 6, rfp: 19 }, 'in'],
+  [.262, { lx: .13, ly: 1.12, lz: .95, rx: -.13, ry: 1.12, rz: .95, le: 37, re: 37, lr: -20, rr: -20, pyaw: 0, syaw: 0, spit: 29, py: -.325, pz: .33, lfz: .46, jaw: 24, px: -.15, srol: 14, prol: 6, hpit: -11, rfp: 22, hrol: 7 }, 'out'],
+  [.36, { lx: .26, ly: 1.12, lz: .36, rx: -.26, ry: 1.12, rz: .36, le: 55, re: 55, pyaw: 0, syaw: 0, spit: 14, py: -.2, pz: .08, lfz: .36, jaw: 7, hrol: 3 }, 'io'], [.48, {}, 'io']],
+  av: { lx: .25, ly: 1.18, lz: .13, rx: -.25, ry: 1.18, rz: .13, le: 60, re: 60, lr: -30, rr: -30, pyaw: 0, syaw: 0, spit: -6, py: -.22, pz: -.18, px: -.065, srol: 4, jaw: 2, hpit: 10, hrol: 0 } });
+par('momia', 'upper', { rostro: sentencia, hand: 'l', hit: .34, aim: [.24, .407], trail: 1, keys: [
+  [.20, { lx: -.09, ly: 1.18, lz: .32, rx: .10, ry: 1.37, rz: .41, le: 43, re: 47, lr: 82, rr: 90, py: -.46, spit: 18, hpit: 9, syaw: 22, pyaw: 13, hrol: 15, jaw: 1, pz: -.083 }, 'out'],
+  [.28, { lx: .16, ly: .81, lz: .40, le: 17, lr: -28, rx: -.13, ry: 1.28, rz: .40, re: 38, rr: 62, py: -.33, spit: 12, pz: .08, syaw: 11, pyaw: -13, lfz: .34, jaw: 5, px: -.097, rfp: 16, hrol: 10, hpit: 2 }, 'in'],
+  [.34, { lx: .06, ly: 1.62, lz: .84, le: 14, lr: -62, rx: -.19, ry: 1.42, rz: .35, re: 34, rr: 57, py: -.04, spit: -3, pz: .24, syaw: -26, pyaw: -18, lfz: .38, jaw: 30, hpit: -9, px: -.17, rfp: 22, shrug: 9, hrol: -2, srol: -6 }, 'lin'],
+  [.405, { lx: .05, ly: 2.02, lz: .69, le: 17, lr: -68, rx: -.22, ry: 1.41, rz: .31, re: 33, rr: 60, py: .035, spit: -13, pz: .27, syaw: -36, pyaw: -26, srol: -8, lfz: .39, rfp: 26, jaw: 31, hpit: -15, hrol: -8, px: -.19, shrug: 7 }, 'out'],
+  [.47, { lx: -.056, ly: 2.18, lz: .39, le: 16, lr: -70, rx: -.20, ry: 1.38, rz: .31, re: 34, rr: 62, py: .04, spit: -17, hpit: -20, pz: .22, syaw: -43, pyaw: -30, lfz: .38, jaw: 30, rfp: 24, px: -.18, srol: -9, hrol: -11 }, 'out'],
+  [.60, { lx: .16, ly: 1.51, lz: .36, le: 32, lr: 15, py: -.20, spit: 11, pz: .08, syaw: -16, pyaw: -10, jaw: 8, hrol: 3, hpit: 4, rfp: 7 }, 'io'], [.76, {}, 'io']],
+  av: { lx: -.10, ly: 1.22, lz: .29, rx: .10, ry: 1.39, rz: .39, le: 46, re: 46, lr: 90, rr: 90, py: -.49, spit: 17, hpit: 22, syaw: 9, pyaw: 3, jaw: 1, hrol: 13, pz: -.09 } });
+both('momia_nudo', { rostro: sentencia, hand: 'r', hit: .50, aim: [.40, .60], keys: [
   [.10, { lx: .58, ly: 1.98, lz: -.18, le: 64, syaw: 40, pyaw: 14, spit: -6, pz: -.08 }, 'out'],
   [.19, { lx: .08, ly: 1.50, lz: 1.0, le: 30, lr: 60, syaw: -30, pyaw: -18, spit: 18, pz: .10, lfz: .34, jaw: 18 }, 'in'],
   [.36, { lx: .40, ly: 1.10, lz: .06, le: 50, lr: 40, rx: -.30, ry: 1.10, rz: -.04, re: 36, rr: 40, syaw: 4, pyaw: 0, spit: -6, py: -.20, pz: -.16, jaw: 24 }, 'io'],
   [.50, { lx: .42, ly: 1.14, lz: .0, le: 50, rx: -.05, ry: 1.12, rz: .96, re: 46, rr: 70, syaw: 34, pyaw: 26, py: -.32, spit: 28, pz: .28, rfz: .34, hpit: -8, jaw: 30 }, 'in3'],
   [.62, { lx: .42, ly: 1.14, lz: .0, le: 50, rx: -.03, ry: 1.14, rz: .98, re: 46, rr: 70, syaw: 37, pyaw: 28, py: -.32, spit: 30, pz: .30, rfz: .34, hpit: -8, jaw: 24 }, 'out'], [.92, {}, 'io']] });
-def('momia_losa', { hand: 'l', both: 1, hit: .40, aim: [.31, .48], trail: 1, side: 0, junto: 1, keys: [
+def('momia_losa', { rostro: sentencia, hand: 'l', both: 1, hit: .40, aim: [.31, .48], trail: 1, side: 0, junto: 1, keys: [
   [.24, { lx: .06, ly: 2.36, lz: -.02, rx: -.06, ry: 2.36, rz: -.02, le: 70, re: 70, lr: 60, rr: 60, pyaw: 0, syaw: 0, spit: -18, py: .02, pz: -.10, hpit: 0, jaw: 20 }, 'out'],
   [.32, { lx: .06, ly: 2.40, lz: .0, rx: -.06, ry: 2.40, rz: .0, le: 70, re: 70, lr: 60, rr: 60, pyaw: 0, syaw: 0, spit: -20, py: .04, pz: -.10, hpit: 0, jaw: 28, rfp: 20 }, 'lin'],
   [.40, { lx: .05, ly: 1.64, lz: .92, rx: -.05, ry: 1.64, rz: .92, le: 40, re: 40, pyaw: 0, syaw: 0, spit: 26, py: -.18, pz: .28, lfz: .44, jaw: 34 }, 'in3'],
   [.54, { lx: .08, ly: .60, lz: .78, rx: -.08, ry: .60, rz: .78, le: 30, re: 30, pyaw: 0, syaw: 0, spit: 56, py: -.42, pz: .28, lfz: .44, hpit: 0, jaw: 24 }, 'out'], [.72, { lx: .08, ly: .60, lz: .76, rx: -.08, ry: .60, rz: .76, le: 30, re: 30, pyaw: 0, syaw: 0, spit: 54, py: -.42, pz: .26, lfz: .44, jaw: 14 }, 'lin'], [1.02, {}, 'io']] });
-def('momia_plaga', { hand: 'l', both: 1, hit: .30, libre: 1, side: 0, keys: [
+def('momia_plaga', { rostro: sentencia, hand: 'l', both: 1, hit: .30, libre: 1, side: 0, keys: [
   [.16, { lx: -.12, ly: 1.34, lz: .30, rx: .12, ry: 1.38, rz: .34, le: 44, re: 44, lr: 90, rr: 90, py: -.36, spit: 14, hpit: 36, syaw: 0, pyaw: 0 }, 'out'],
   [.34, { lx: .30, ly: 1.62, lz: .86, rx: -.30, ry: 1.62, rz: .86, le: 50, re: 50, lr: -60, rr: -60, py: -.04, spit: -4, hpit: -14, syaw: 0, pyaw: 0, pz: .10, jaw: 44, lfz: .32 }, 'back'],
   [.95, { lx: .34, ly: 1.66, lz: .84, rx: -.34, ry: 1.66, rz: .84, le: 50, re: 50, lr: -60, rr: -60, py: -.03, spit: -6, hpit: -16, syaw: 0, pyaw: 0, pz: .12, jaw: 48, lfz: .32 }, 'io'], [1.25, {}, 'io']] });
-def('momia_rMazo', { hand: 'l', both: 1, junto: 1, wind: .82, hit: .97, aim: [.82, 1.08], trail: 1, side: 0, keys: [
+def('momia_rMazo', { rostro: sentencia, hand: 'l', both: 1, junto: 1, wind: .82, hit: .97, aim: [.82, 1.08], trail: 1, side: 0, keys: [
   [.50, { lx: .06, ly: 2.24, lz: .10, rx: -.06, ry: 2.24, rz: .10, le: 70, re: 70, lr: 60, rr: 60, pyaw: 0, syaw: 0, spit: -12, pz: -.10, hpit: 8 }, 'io'],
   [.82, { lx: .06, ly: 2.40, lz: -.10, rx: -.06, ry: 2.40, rz: -.10, le: 72, re: 72, lr: 60, rr: 60, pyaw: 0, syaw: 0, spit: -26, pz: -.18, py: .03, hpit: 12, jaw: 28, rfp: 16 }, 'out'],
   [.97, { lx: .05, ly: 1.44, lz: .96, rx: -.05, ry: 1.44, rz: .96, le: 40, re: 40, pyaw: 0, syaw: 0, spit: 28, pz: .30, py: -.22, lfz: .44, jaw: 36 }, 'in3'],
@@ -443,7 +486,13 @@ export const ESTILO = {
       if (c.t === 'gancho') c.en(Math.max(0, c.h - .07), () => barre(c, { col: '#c99a4a', w: .10, b: .23, life: .18 }));
       if (c.t === 'upper') c.en(Math.max(0, c.h - .12), () => c.fx.puff(V(c.A.root.position.x, .1, c.A.root.position.z + c.A.facing * .4), '#c7a25e', 9, .42, .34, 2.4));
     },
-    pega(c, p, k) { c.fx.puff(p, '#c9a668', c.t === 'jab' ? 2 : 5, c.t === 'jab' ? .16 : .30, .26, .9); if (c.t !== 'jab') c.fx.rise(p, '#ffcf6a', 4, 0, .022, .9, .2, .5); }
+    pega(c, p, k) {
+      c.fx.puff(p, '#c9a668', c.t === 'jab' ? 2 : 5, c.t === 'jab' ? .16 : .30, .26, .9);
+      if (c.t !== 'jab') c.fx.rise(p, '#ffcf6a', 4, 0, .022, .9, .2, .5);
+      if (c.t === 'cuerpo' && c.A.move?.both) {
+        for (const mano of ['L', 'R']) c.fx.glint(c.A.puno(mano), '#ffda87', .16);
+      }
+    }
   },
   galvano: {
     sale(c) {

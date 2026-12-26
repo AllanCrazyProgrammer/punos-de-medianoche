@@ -88,7 +88,7 @@ function cortaVoz(c, t) {
 
 // Respaldo si el navegador no puede decodificar ninguna de las dos tomas.
 function aullidoSintetico(t, largo = false) {
-  const d = largo ? 4.8 : 2.3, tono = largo ? .77 : 1;
+  const d = largo ? 4.8 : 2.3, tono = largo ? 1.04 : 1;
   const voz = C.createGain(), eco = C.createGain();
   voz.connect(sfx); voz.connect(eco); eco.gain.value = largo ? .37 : .8; eco.connect(rev);
   if (largo) habla.lobo = { g: voz, ini: t, fin: t + d, pri: 4 };
@@ -97,7 +97,8 @@ function aullidoSintetico(t, largo = false) {
     const f = m * tono;
     o.type = tipo;
     o.frequency.setValueAtTime(260 * f, t);
-    o.frequency.exponentialRampToValueAtTime(590 * f, t + .45);
+    o.frequency.exponentialRampToValueAtTime((largo ? 550 : 590) * f, t + (largo ? 1.08 : .45));
+    if (largo) o.frequency.exponentialRampToValueAtTime(598 * f, t + 2.57);
     o.frequency.setValueAtTime(585 * f, t + (largo ? 2.9 : 1.35));
     o.frequency.exponentialRampToValueAtTime(330 * f, t + d);
     l.frequency.value = 5.2; lg.gain.value = 7 * f;

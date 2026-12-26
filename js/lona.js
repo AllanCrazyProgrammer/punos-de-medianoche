@@ -2,6 +2,7 @@
 // de contacto lleva su propia señal para el sonido, el polvo y las cuerdas.
 import * as THREE from 'three';
 import { S } from './audio.js';
+import { poseDerribo } from './derribos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const perfiles = {};
@@ -173,6 +174,9 @@ export class Caida {
   constructor(f, a, lado) {
     this.f = f; this.a = a; this.id = a.personaje; this.local = a === f.aJ;
     this.perfil = perfiles[this.id]; this.i = 0;
+    this.enPie = this.local ? f.aR : f.aJ;
+    this.inicio = f.t;
+    this.lado = this.local ? (a.jin ? -1 : 1) : f.ult?.s || lado;
     a.wingT = 0;
     // El primer intento válido de levantarse empieza a los 600 ms.
     a.play(this.perfil.cae, { speed: this.local ? this.perfil.suelo / .56 : .95 });
@@ -181,13 +185,14 @@ export class Caida {
   actualiza() {
     const { f, a, perfil, id } = this, t = a.mt;
     if (a.move !== perfil.cae && a.move !== perfil.levanta) {
-      a.wingT = 0; f.caida = null; return;
+      this.retoma(); a.wingT = 0; f.caida = null; return;
     }
     if (a.move === perfil.levanta) {
       if (id === 'vesperia') a.wingT = t > .47 && t < 1.24 ? .96 : 0;
       if (id === 'farol') a.ch.cu.uLum.value.multiplyScalar(Math.min(1, t * 1.6));
       return;
     }
+    if (f.fase === 'cuentaR' || f.fase === 'cuentaJ' || f.fase === 'caido') this.espera();
     if (id === 'vesperia') a.wingT = t < .64 ? .82 + .22 * Math.sin(t * 23) : 0;
     if (id === 'farol') {
       const luz = t < perfil.suelo ? .46 + .44 * Math.cos(28 * t) * f.arena.red : .025;
@@ -195,6 +200,36 @@ export class Caida {
     }
     const ev = perfil.eventos;
     while (this.i < ev.length && t >= ev[this.i].t) this.efecto(ev[this.i++].accion);
+  }
+  espera() {
+    const a = this.enPie;
+    // Dejar pasar la extensión y el primer retroceso del brazo que conectó.
+    if (this.f.t - this.inicio < .16) return;
+    if (!this.pose) {
+      this.pose = poseDerribo(a, this.a, this.lado);
+      a.play(this.pose);
+      this.f.cara(a, this.pose.expresion, { d: 1.8, a: .22, s: .4, pri: 2 });
+    } else if (!a.move) a.play(this.pose); // terminó una provocación en el duelo
+    if (a.move !== this.pose) return;
+    const t = a.mt;
+    if (a.personaje === 'galvano' && !this.descarga && t >= .54) {
+      this.descarga = true;
+      const l = a.puno('L'), r = a.puno('R');
+      this.f.fx.bolt(l, r, '#96dcff', .14, .012, .055);
+      this.f.fx.glint(l.lerp(r, .5), '#aaeaff', .28);
+      S.zap(.12, .12);
+    }
+    if (a.personaje === 'tizon' && !this.brasa && t >= .56) {
+      this.brasa = true;
+      a.jin?.brasa(1.2);
+    }
+  }
+  retoma() {
+    const a = this.enPie;
+    if (this.pose && a.move === this.pose) {
+      a.wingT = 0;
+      a.play({ keys: [[.56, {}, 'io']] });
+    }
   }
   efecto(n) {
     const { f, a, id, local, perfil: { peso } } = this;
@@ -238,6 +273,7 @@ export class Caida {
   }
   levanta(dur) {
     const { a, id, perfil } = this;
+    this.retoma();
     a.play(perfil.levanta, { speed: 1.60 / dur });
     a.jin?.recoge(dur * .32);
     // En el mismo cuadro en que se nombra el último número, el rival

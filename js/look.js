@@ -104,6 +104,19 @@ export function vcolMat({ cu, metal = 0, rough = 0, side = THREE.FrontSide, emis
   };
   m.customProgramCacheKey = () => 'vc' + rough + emissive + (rompe ? 'r' : '') + (liso ? 'l' : ''); return m;
 }
+// Pintura de Blender sobre el albedo. En la piel con pelo, el alfa de Tono
+// indica la cobertura del pigmento y la textura conserva su relieve.
+function pigmento(mat) {
+  const original = mat.onBeforeCompile, clave = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (sh, renderer) => {
+    original.call(mat, sh, renderer);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', VCOL_V)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vcol;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;' + srgbFn)
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,s2l(vC.rgb),vC.a);');
+  };
+  mat.customProgramCacheKey = () => clave + 'Pigmento';
+}
 // Mechones (tarjetas): alfa por textura, tono por vertice
 export function hairMat({ cu, tex, a2c, shine = .25 }) {
   const m = new THREE.MeshStandardMaterial({ roughness: .72, metalness: 0, side: THREE.DoubleSide, alphaTest: .42, envMapIntensity: .8, map: tex });
@@ -206,11 +219,17 @@ export async function buildChar(name, { base = 'assets/', texMax = 0, layers = 1
     if (CR && /^ojo[LR]$/.test(p.name)) { const e = CR.ojos.find(o => o.m === p.name) || CR.ojos[0], u = miran[p.name] = { uOjQ: { value: new THREE.Vector4(0, 0, 0, 1) }, uOjC: { value: new THREE.Vector3(p.name === 'ojoL' || e.m === p.name ? e.c[0] : -e.c[0], e.c[1], e.c[2]) }, uOjT: { value: new THREE.Vector3() }, uOjE: { value: 1 }, uOjL: { value: 1 } }; conOjo(mt, u, 1); }
     if (CR && CR.crin && CR.crin.includes(p.name)) conCrin(mt, eri, CR.crinC, CR.crinA, CR.crinY); if (CR && CR.aletas && p.name === 'aletas') conAletas(mt, eri); if (/^(farolillo|filamentos)$/.test(p.name)) conLuz(mt, foco);
     const add = (geo, mat, nm) => { conAspecto(mat, /^(brillo|aleta|ojo|sombra)$/.test(p.mat) ? 1 : 0); const me = new THREE.SkinnedMesh(geo, mat); me.name = nm; me.frustumCulled = false; me.bind(skel, new THREE.Matrix4()); root.add(me); meshes[nm] = me; return me; };
+    const pintado = p.fur !== undefined && p.col !== undefined;
+    if (pintado) pigmento(mt);
     if (p.morphs) mt.morphTargets = true;
     const me = add(de && CR && CR.lengua && CR.lengua.malla === p.name ? p.geo.clone() : p.geo, mt, p.name); me.castShadow = p.mat !== 'mechon' && p.mat !== 'brillo'; me.receiveShadow = true; me.userData.p = p;
     if (p.fur !== undefined && layers > 0) {
       const g = new THREE.InstancedBufferGeometry(); g.index = p.geo.index; g.attributes = p.geo.attributes; g.instanceCount = layers; g.boundingSphere = p.geo.boundingSphere;
+      // Cada capa sigue las mismas claves de forma que la piel bajo el pelaje.
+      g.morphAttributes = p.geo.morphAttributes; g.morphTargetsRelative = p.geo.morphTargetsRelative;
       const dens = Math.max(1, Math.round(uvMetric(p.geo) / (cell * 30))), nl = { value: layers }, sh = add(g, furMat({ map: mt.map, cu, layers, len: p.furmax, dens, a2c, nl, dan: mt.userData.dan, cara: CR && /^(cabeza|mandibula)$/.test(p.name) ? 1 : null }), p.name + '_pelo'); sh.receiveShadow = true; sh.renderOrder = 1; sh.userData.nl = nl;
+      if (p.morphs) sh.morphTargetInfluences = me.morphTargetInfluences;
+      if (pintado) pigmento(sh.material);
     }
     onPart && onPart(p.name);
   }));
