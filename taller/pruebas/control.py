@@ -50,6 +50,13 @@ j.js("conecta('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Prod
 j.js("conecta('USB Gamepad (Vendor: 0079 Product: 0011)','',10)"); cua(3); log(); 
 for v,a in ((-1,'guardia'),(-.4286,'der'),(.1429,'abajo'),(.7143,'izq')): j.js(f'eje(9,{v})'); cua(2); j.js('eje(9,3.2857)'); cua(2); r=log(); va(f'cruz genérica {a}',r==f'{a}+ {a}-',r)
 j.js("_p={id:'Audífonos',connected:true,mapping:'',axes:[],buttons:[{pressed:true,value:1}]}"); cua(3); r=log(); va('no hace caso a unos audífonos',r=='',r)
+# el nocaut y su repetición
+j.js("conecta('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 02ea)');juego.pausa=false"); lista(); j.js("()=>{const f=juego.f;f.R.caidas=f.rg.caidasR-1;f.R.hp=1;f.R.inv=0;f.R.estado='abierto';f.R.abierto=9;f.R.golpes=9;f.R.rev=0}"); pulsa(1)
+for _ in range(60):
+    j.paso(.5)
+    if j.js("!!document.querySelector('#verNocaut')"): break
+todo('resultado del nocaut'); j.js("juego.ctl.enfoca(document.querySelector('#verNocaut'))"); hay=lambda: j.js("!!document.querySelector('#repeticion')")
+for n,i in (('A',0),('B',1),('Start',9)): pulsa(0); va('A abre la repetición',hay()); cua(10); pulsa(i); va(f'{n} la cierra',not hay()); va('y regresa al mismo botón',foco()=='verNocaut',foco())
 # entrenamiento
 j.js("conecta('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)');window._f=juego.f;juego.pausa=false;void juego.api.entrena()"); g.wait_for_function("juego.f&&juego.f!==_f&&juego.guia",timeout=170000); pulsa(12); va('el entrenamiento dice el botón',j.js("document.querySelector('#guia span').textContent").startswith('Botón Y.'),j.js("document.querySelector('#guia span').textContent")); j.foto(SALIDA+'control5.png')
 g.keyboard.press('ArrowLeft'); cua(2); va('con el teclado regresan las teclas',T or j.js("document.querySelector('#guia span').textContent").startswith('Tecla J'))

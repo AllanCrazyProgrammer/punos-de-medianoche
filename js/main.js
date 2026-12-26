@@ -20,7 +20,7 @@ import { sala } from './sala.js';
 import { Jinete } from './jinete.js';
 import { cuadra } from './caballo.js';
 import * as au from './audio.js';
-import { RESPIRO, victoriaVukan } from './vukan.js';
+import { APOYO, RESPIRO, victoriaVukan } from './vukan.js';
 const S = au.S, $ = s => document.querySelector(s), pant = $('#pant'), hud = $('#hud'), mandos = $('#mandos');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tactil = matchMedia('(pointer:coarse)').matches, movil = tactil && Math.min(screen.width, screen.height) < 900, quietoOS = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -113,13 +113,20 @@ const ui = {
   tecnica(n) { this.aviso(n, 'oro'); }, poder(n) { this.rotulo(n, game.f.cj.nombre); }, especialR(n) { if (game.f.duelo) this.rotulo(n, 'Defiéndete'); else this.aviso(n, 'rojo'); S.growl(game.f.cr.voz, 1.2, .9); },
   pista(a, w) { if (!prog.aj.pistas || a.finta || a.callado) return; const f = game.f, e = $('#pista'), p = f.aR.chest(); p.y -= .02; p.project(cam.c); const x = ((p.x * .5 + .5) * 100).toFixed(1) + '%', y = Math.min(50, (-p.y * .5 + .5) * 100).toFixed(1) + '%'; setTimeout(() => { if (game.f !== f || f.R.atk !== a || f.R.estado !== 'aviso') return; e.style.left = x; e.style.top = y; e.innerHTML = a.guardia ? `<svg class=c viewBox="0 0 48 48" style="color:#9dffc0">${bt('guardia').querySelector('svg').innerHTML}</svg>` : flechas(a.e, a.b >= 1 ? '#ff6a55' : a.e === 'D' ? '#8fd8ff' : '#ffd070'); e.classList.add('va'); this.pi = 1; this.piT = .55; }, Math.max(0, (w - .52) * 1000)); },
   descanso(n, sigue) { const c = CONSEJOS[Math.random() * CONSEJOS.length | 0]; ver(0); pon(`<section class="p" style="background:#120c18b8"><div class="caja"><h2>Fin del asalto ${n}</h2><p style="font-size:23px">${esc(c)}</p>${(q => `<div class="lg"><div class="mc"><span>${q.s.map(t => ig(t)).join('')}</span><b>${esc(q.n)}</b><small>${esc(q.t)}</small></div></div>`)(COMBOS[game.f.idJ][(n - 1) % 3])}<button class="cta" id="b1">Volver al centro</button></div></section>`); $('#b1').onclick = () => { S.ui(); pon(''); sigue(); }; foco('#b1'); },
-  fin(g, por, s) { finPelea(g, por, s); }, manos(v) { mandos.hidden = !v; man.muestraZonas(); }, presenta() { if (pant.querySelector('.vs')) pon(''); }, practica(f) { guiaAtaca(f); }
+  fin(g, por, s) {
+    const f = game.f;
+    // La animación de los rótulos usa el reloj del navegador y puede
+    // seguir visible si se adelanta la cuenta o se reanuda la pestaña.
+    for (const e of document.querySelectorAll('#capa > .va')) e.classList.remove('va');
+    finPelea(g, por, s);
+    if (f && f === game.f && por === 'nocaut') ofreceRepeticion(f);
+  }, manos(v) { mandos.hidden = !v; man.muestraZonas(); }, presenta() { if (pant.querySelector('.vs')) pon(''); }, practica(f) { guiaAtaca(f); }
 };
 function ver(v) { mandos.hidden = !v; hud.hidden = !v; $('#guia').hidden = !(v && game.guia); man.acomoda(); man.muestraZonas(); }
 const bt = a => mandos.querySelector(`[data-a=${a}]`), ico = t => man.gestos ? icoGesto(t) : bt(t).querySelector('svg').outerHTML, TEC = { jab: 'J', gancho: 'K', cuerpo: 'L', upper: 'I' }, ig = (t, c = '') => `<i class="ig ${c}" data-t="${t}" data-k="${TEC[t]}" data-m="${ctl.nom(t)}">${ico(t)}</i>`;
 
 // ------------------------------------------------ pantallas
-function pon(h) { cam.panel = null; pant.innerHTML = h; } const foco = s => { if ((!tactil || ctl.on) && navigator.userActivation?.hasBeenActive !== false) { const e = $(s); e && e.focus({ preventScroll: true }); } };
+function pon(h) { cierraRepeticion(false); cam.panel = null; pant.innerHTML = h; } const foco = s => { if ((!tactil || ctl.on) && navigator.userActivation?.hasBeenActive !== false) { const e = $(s); e && e.focus({ preventScroll: true }); } };
 const cara = id => `background-image:url(assets/cara_${id}.webp)`, rostros = id => `background-image:url(assets/gestos_${id}.webp)`;
 async function escena(id, arId, modo, traje) { // un solo monstruo en su arena
   const tk = game.tk = (game.tk || 0) + 1, kb = falta([id], arId); if (kb > 60) cargando(CHARS[id].nombre + ' viene en camino', kb, 1); const [c] = await Promise.all([trae(id), traeArena(arId)]); if (tk !== game.tk) return; listo(); if (game.f) return; if (solo) quita(solo); arena.dark = 0; const d = CHARS[id];
@@ -202,10 +209,48 @@ function empieza(yo, r, cj, cr, op = {}) {
   const f = game.f = new (op.Clase || Fight)({ idJ: yo, idR: r, aJ, aR, fx, arena, pipe, cam, ui, nivel: prog.aj.nivel, K, colG: guJ ? GUANTES.find(g => g.id === guJ).col : 0, ...op, op }); game.pan = 'pelea'; game.pausa = false; pon(''); if (!temporal) au.music(op.ar || r); S.ambiente(op.ar || r); au.intensity(0); S.murmur(.014); $('#fR').hidden = $('#aR').parentNode.hidden = !f.duelo; ui.vida(); if (op.practica) { f.fase = 'pelea'; cam.modo('pelea'); cam.snap = 1; ver(1); } else { ver(0); f.intro(op.breve); cam.snap = 1; if (!op.breve) pon(`<section class="p vs" style="pointer-events:none"><h2>${esc(R.nombre)}</h2><p style="font-size:25px">${esc(R.titulo)}. ${esc(ARENAS[op.ar || r].nombre)}.</p>${f.duelo ? `<p class="cj">${op.tip}</p>` : MT.enVs(f)}</section>`); }
 }
 function termina() { const f = game.f; if (!f) return;
+  cierraRepeticion(false);
   pant.classList.remove('aullido');
   S.silenciaLocutor(); S.ambiente(); game.f = null; f.fu.fuera(); f.limpiaAmb(); ui.marcas(-1); $('#consejo').classList.remove('va'); $('#logro').classList.remove('va'); arena.dark = 0; Object.assign(pipe.fx, { sand: 0, water: 0, hurt: 0, chroma: 0, radial: 0, sat: 1, bars: 0 }); pipe.fx.flash.set(0, 0, 0); fx.clear(); quita(f.aJ); quita(f.aR); ver(0); S.murmur(.004); $('#combo').classList.remove('va'); ui.levanta(-1); $('#pista').classList.remove('va'); }
 function puntos(g, s, f) { return g ? Math.max(100, Math.round((1500 + f.J.hp * 12 + s.perfectos * 60 + s.contras * 70 + s.maxCombo * 25 + s.combos * 40 + (s.furias || 0) * 250 - s.recibidos * 45 - s.tiempo * 3) * PESO[f.nivel || 'normal'])) : 0; }
 const PESO = { suave: .8, normal: 1, brutal: 1.4 }, resul = (g, pt, s) => `<dl class="res">${[[g ? pt : '0', 'puntos'], [s.perfectos, 'defensas perfectas'], [s.contras, 'contragolpes'], [s.combos, 'combos'], [s.maxCombo, 'golpes seguidos'], [s.recibidos, 'golpes recibidos']].map(([a, b]) => `<div><dd>${a}</dd><dt>${b}</dt></div>`).join('')}</dl>`;
+// El resultado ya quedó anotado al llegar aquí. Conservar sus botones, su
+// posición de desplazamiento y su foco mientras el usuario vuelve a ver el KO.
+let pase = null;
+function ofreceRepeticion(f) {
+  const r = f.repeticion, resultado = pant.querySelector('.fin'), h = resultado?.querySelector('h2');
+  if (!r.lista || !h || r.caida.local === f.gana || $('#verNocaut')) return;
+  const titulo = document.createElement('div'), ver = document.createElement('button');
+  titulo.className = 'tituloNocaut';
+  ver.id = 'verNocaut';
+  ver.title = 'Ver repetición (R)';
+  ver.setAttribute('aria-keyshortcuts', 'R');
+  ver.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 6a9 9 0 1 1-2 7M5 1v6h6"/><path fill="currentColor" d="M10 8.5v8l6-4z"/></svg>Ver repetición';
+  h.replaceWith(titulo);
+  titulo.append(h, ver);
+  ver.onclick = () => {
+    if (pase || game.f !== f || !r.abre()) return;
+    const { tipo, nombrePoder } = r.caida.impacto, autor = f.gana ? f.cj : f.cr;
+    const nombre = nombrePoder || ({ jab: 'Jab', gancho: 'Gancho', upper: 'Uppercut', cuerpo: 'Golpe al cuerpo' })[tipo];
+    const marco = document.createElement('div');
+    marco.id = 'repeticion';
+    marco.innerHTML = `<strong>Repetición</strong><button id="volverNocaut" title="Volver (Esc)" aria-keyshortcuts="Escape">Volver <span aria-hidden="true">×</span></button>
+      <div role="status"><b>${esc(autor.nombre)}</b> <span>${esc(nombre || 'Nocaut')}</span></div><i aria-hidden="true"></i>`;
+    pase = { r, resultado, ver, marco, barra: marco.querySelector('i') };
+    resultado.inert = true; resultado.style.visibility = 'hidden';
+    pant.append(marco);
+    $('#volverNocaut').onclick = () => cierraRepeticion();
+    $('#volverNocaut').focus({ preventScroll: true });
+  };
+}
+function cierraRepeticion(foco = true) {
+  if (!pase) return;
+  const { r, resultado, ver, marco } = pase;
+  pase = null;
+  r.cierra(foco); marco.remove();
+  resultado.inert = false; resultado.style.visibility = '';
+  if (foco) ver.focus({ preventScroll: true });
+}
 function finPelea(g, por, s) {
   const f = game.f; if (!f) return;
   pant.classList.toggle('aullido', (g ? f.aJ : f.aR).move === victoriaVukan);
@@ -224,9 +269,11 @@ async function abre(id, todo) {
 }
 async function gloria(yo) {
   if (game.f) termina(); game.pan = 'gloria'; const c = CHARS[yo]; au.music('menu'); pon(''); cam.sx = -.62; const a = await escena(yo, yo, 'menu'); if (!a) return; S.win(); a.play(M[yo + '_victoria'] || M.victoria); a.wingT = 1;
-  if (a.move === victoriaVukan) {
+  if (a.move === victoriaVukan || a.move.corona) {
     a.cara?.suelta(); cam.snap = 1;
-    a.cola = [{ t: RESPIRO, f: () => S.victoriaLobo() }];
+  }
+  if (a.move === victoriaVukan) {
+    a.cola = [{ t: RESPIRO, f: () => S.victoriaLobo() }, { t: APOYO, f: () => S.paso('lobo', 1.3) }];
   }
   const faltan = ['lobo', ...ORDEN].filter(x => !escalera(x).every(r => (prog.vence[x] || {})[r])).length;
   pon(`<section class="p tit"><div><h2>Campeón de la medianoche</h2></div><div class="blo"><p class="sub">${esc(c.nombre)} venció a los seis. ${cuantas(prog, yo) >= TOTAL ? 'Y se llevó sus veintiuna campanadas: no le queda nada por probar.' : `Le faltan ${TOTAL - cuantas(prog, yo)} campanadas para tenerlas todas.`}</p><div class="fila"><button class="cta" id="b1">${faltan ? 'Subir con otro monstruo' : 'Volver al inicio'}</button><button class="vol" id="b2">Inicio</button></div></div></section>`); $('#b1').onclick = () => { S.ui(); faltan ? fichas(prog.abiertos.find(x => !(prog.vence[x]) || Object.keys(prog.vence[x]).length < ORDEN.length) || yo) : titulo(); }; $('#b2').onclick = () => { S.back(); titulo(); };
@@ -256,7 +303,29 @@ function manda(a, d) { const f = game.f; if (!f || game.pausa) return; if (a ===
 function suelta() { if (game.f) for (const k in game.f.held) game.f.held[k] = false; man.limpia(); }
 const man = game.man = new Mandos({ prog: () => prog, game, manda, pon, guarda, S, au, tactil });
 const TE = { ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der', ArrowDown: 'abajo', KeyS: 'abajo', ArrowUp: 'guardia', KeyW: 'guardia', KeyJ: 'jab', KeyZ: 'jab', KeyK: 'gancho', KeyX: 'gancho', KeyL: 'cuerpo', KeyC: 'cuerpo', KeyI: 'upper', KeyV: 'upper', KeyU: 'tecnica', Space: 'poder', KeyO: 'poder' };
-addEventListener('keydown', e => { au.unlock(); if (!document.body.classList.contains('teclas') && !tactil) document.body.classList.add('teclas'); if (e.code === 'Escape' || e.code === 'KeyP') { if (game.f) { pausa(); e.preventDefault(); } return; } const a = TE[e.code]; if (!a || !game.f || game.pausa || pant.querySelector('button')) return; e.preventDefault(); if (e.repeat) return; bt(a) && bt(a).classList.add('on'); manda(a, true); });
+addEventListener('keydown', e => {
+  au.unlock();
+  if (!document.body.classList.contains('teclas') && !tactil) document.body.classList.add('teclas');
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (game.f) {
+      e.preventDefault();
+      if (pase) cierraRepeticion();
+      else pausa();
+    }
+    return;
+  }
+  if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyR' && $('#verNocaut')) {
+    e.preventDefault();
+    if (!pase) $('#verNocaut').click();
+    return;
+  }
+  const a = TE[e.code];
+  if (!a || !game.f || game.pausa || pant.querySelector('button')) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  bt(a)?.classList.add('on');
+  manda(a, true);
+});
 addEventListener('keyup', e => { const a = TE[e.code]; if (!a) return; bt(a) && bt(a).classList.remove('on'); manda(a, false); }); addEventListener('blur', suelta); for (const e of ['pointerdown', 'pointerup', 'touchend']) addEventListener(e, () => au.unlock(), { capture: true }); // con el dedo, el permiso para sonar llega al levantarlo
 addEventListener('touchmove', e => { if (!e.target.closest('.caja,.tira,ol,input,.cmp,.asp,.dos,.dsel,#fB')) e.preventDefault(); }, { passive: false });
 const textoLv = () => { $('#lvT').textContent = tactil && !ctl.on ? 'Toca rápido la pantalla' : 'Toca rápido cualquier botón'; };
@@ -270,7 +339,13 @@ function cuadro(t) {
   if (prog.aj.cal === 'auto' && game.f && !game.pausa && raw < .25) { ms += (raw * 1000 - ms) * .04; if (++cuadros > 100) { cuadros = 0; if (ms > 25 && baja < 4) { baja++; if (pipe.q.dpr > 1.05) { pipe.q.dpr = Math.max(1, pipe.q.dpr - .3); talla(); } else if (nivelCal !== 'baja') { const d = pipe.q.dpr; calidad(nivelCal === 'alta' ? 'media' : 'baja'); pipe.q.dpr = Math.min(d, CAL[nivelCal].dpr); talla(); } else { pipe.q.dpr = .75; talla(); } } } }
 }
 function avanza(dt) {
-  game.t += dt; pad(); const f = game.f; if (f && !game.pausa) { if (f.modo !== 'duo' || !SALA.vigila()) f.update(dt); if (game.guia && game.f) guiaMira(f); else if (game.f) MT.mira(f, dt); } else if (solo) { if (solo.cola) for (let i = 0; i < solo.cola.length; i++) { const q = solo.cola[i]; q.t -= dt; if (q.t <= 0) { solo.cola.splice(i--, 1); q.f(); } } if (solo.caras && solo.cara && (solo.ct -= dt) < 0) { const L = solo.caras, n = L[(solo.ci = (solo.ci || 0) + 1) % L.length]; solo.ct = 3.2 + Math.random() * 3.5; solo.cara.gesto(n, { d: n === 'risa' ? 1.7 : 1.3, a: .16, s: .4, lado: Math.random() < .5 ? 1 : -1 }); } solo.update(dt); fx.update(dt, cam.c); pipe.fx.flash.multiplyScalar(Math.exp(-dt * 5)); }
+  pad();
+  if (pase) {
+    const { r, barra } = pase;
+    if (r.avanza(dt)) { barra.style.transform = 'scaleX(' + r.t / r.duracion + ')'; return; }
+    cierraRepeticion();
+  }
+  game.t += dt; const f = game.f; if (f && !game.pausa) { if (f.modo !== 'duo' || !SALA.vigila()) f.update(dt); if (game.guia && game.f) guiaMira(f); else if (game.f) MT.mira(f, dt); } else if (solo) { if (solo.cola) for (let i = 0; i < solo.cola.length; i++) { const q = solo.cola[i]; q.t -= dt; if (q.t <= 0) { solo.cola.splice(i--, 1); q.f(); } } if (solo.caras && solo.cara && (solo.ct -= dt) < 0) { const L = solo.caras, n = L[(solo.ci = (solo.ci || 0) + 1) % L.length]; solo.ct = 3.2 + Math.random() * 3.5; solo.cara.gesto(n, { d: n === 'risa' ? 1.7 : 1.3, a: .16, s: .4, lado: Math.random() < .5 ? 1 : -1 }); } solo.update(dt); fx.update(dt, cam.c); pipe.fx.flash.multiplyScalar(Math.exp(-dt * 5)); }
   if (ui.con && (!f || f.fase !== 'pelea' || f.t < f.fu.rotaT)) { ui.con = 0; $('#consejo').classList.remove('va'); } if (prog.aj.calma) pipe.fx.flash.multiplyScalar(.5); if (!game.pausa) cam.update(dt, f, solo); const enLona = !!f && (cam.m === 'caeJ' || cam.m === 'ko' || f.fase === 'subeR');
   if (game.enLona !== enLona) { game.enLona = enLona; document.body.classList.toggle('enLona', enLona); }
   const ci = !!f && ((cam.m === 'ko' && cam.t < 1.3) || cam.m === 'furia'); if (ci !== game.cine) { game.cine = ci; document.body.classList.toggle('cine', ci); } arena.update(game.pausa ? 0 : dt, pipe.H, game.f?.caida?.a); pipe.render(arena.scene, cam.c, game.t);

@@ -24,7 +24,7 @@ export class Control {
     for (const e of document.querySelectorAll('.ig[data-t],#mandos button')) e.dataset.m = this.nom(e.dataset.t || e.dataset.a); this.cambia();
   }
   nom(a) { return NOM[this.tipo][TOC[a]] || ''; }
-  get menu() { return [...this.pant.querySelectorAll(RAIZ)].filter(b => b.getClientRects().length); }
+  get menu() { return [...this.pant.querySelectorAll(RAIZ)].filter(b => b.getClientRects().length && !b.closest('[inert]')); }
 
   // ---- lectura, una vez por cuadro
   lee() {

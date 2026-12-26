@@ -14,7 +14,8 @@ class Pack:
         if UV is not None:
             d['uv']=s.add(np.round(np.clip(UV,0,1)*65535).astype(np.uint16))
         if W is not None:
-            idx=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,idx,1); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); wi=np.floor(w*255+.5).astype(int); wi[:,0]+=255-wi.sum(1); idx[wi==0]=0
+            # Empates en los pesos se resuelven en el orden de los huesos también en otras CPU.
+            idx=np.argsort(-W,1,kind='stable')[:,:4]; w=np.take_along_axis(W,idx,1); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); wi=np.floor(w*255+.5).astype(int); wi[:,0]+=255-wi.sum(1); idx[wi==0]=0
             d['si']=s.add(idx.astype(np.uint8)); d['sw']=s.add(np.clip(wi,0,255).astype(np.uint8))
         if rigid is not None: d['bone']=rigid
         if fur is not None: # xyz peinado [-1,1], w largo 0..1
@@ -27,6 +28,8 @@ class Pack:
                 q16=np.zeros((len(P),4),np.int16); q16[:,:3]=np.round(dp/m*32767); d['morphs'].append({'n':mn,'o':s.add(q16),'s':m})
         F=np.asarray(F); big=len(P)>65535; d['idx']=[s.add(F.reshape(-1).astype(np.uint32 if big else np.uint16)),int(F.size),4 if big else 2]
         s.h['parts'].append(d); return d
-    def save(s,path):
+    def binario(s):
         j=json.dumps(s.h,separators=(',',':')).encode(); j+=b' '*((-len(j))%4)
-        open(path,'wb').write(b'MON1'+struct.pack('<I',len(j))+j+b''.join(s.b)); return 8+len(j)+s.o
+        return b'MON1'+struct.pack('<I',len(j))+j+b''.join(s.b)
+    def save(s,path):
+        with open(path,'wb') as f: return f.write(s.binario())

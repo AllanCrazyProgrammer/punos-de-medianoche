@@ -56,7 +56,7 @@ def prueba(browser, tactil):
     g.wait_for_function("document.querySelector('#yo')?.options.length === 7 && document.querySelector('#rival')?.options.length === 7")
     assert (g.input_value('#yo'), g.input_value('#rival')) == (yo, rival)
     assert g.evaluate('k => localStorage[k]', CLAVE) == guardado
-    # Nocaut por golpe real. La calabaza de Tizón requiere un golpe fuerte.
+    # El ensayo permite rematar a Tizón incluso al cuerpo. En el juego normal conserva los anillos.
     g.select_option('#yo', 'lobo')
     g.select_option('#rival', 'tizon' if tactil else 'momia')
     g.evaluate("""async () => {
@@ -72,13 +72,27 @@ def prueba(browser, tactil):
     toca('#nocaut')
     g.wait_for_function("window.juego?.listo && juego.f?.fase === 'pelea'")
     assert g.evaluate('locuciones') == [['lobo', 'versus', 'tizon' if tactil else 'momia'], 1, 'pelea']
-    assert g.evaluate('juego.f.R.hp === 1 && juego.f.R.sinG > 0')
+    assert g.evaluate('juego.f.R.hp === 1 && juego.f.R.sinG > 0 && juego.f.J.furia === 3')
     if tactil:
-        toca('#mandos [data-a=gancho]')
+        toca('#mandos [data-a=cuerpo]')
     else:
         g.keyboard.press('i')
     g.wait_for_function("juego.f.fase === 'cuentaR' && document.body.classList.contains('enLona')")
     g.get_by_text('Victoria por nocaut').wait_for()
+    assert g.evaluate('locuciones.slice(-2)') == ['caida', ['nocaut', 'lobo', 'gana']]
+    g.wait_for_selector('#verNocaut')
+    assert g.evaluate('juego.f.caida.impacto.tipo') == ('cuerpo' if tactil else 'upper')
+    if tactil:
+        toca('#verNocaut')
+    else:
+        g.keyboard.press('r')
+    g.wait_for_function('juego.f.repeticion.activa && juego.f.repeticion.sono')
+    if tactil:
+        toca('#volverNocaut')
+    else:
+        g.keyboard.press('Escape')
+    g.wait_for_selector('#verNocaut')
+    assert g.evaluate('!juego.f.repeticion.activa && !document.querySelector("#repeticion")')
     assert g.evaluate('locuciones.slice(-2)') == ['caida', ['nocaut', 'lobo', 'gana']]
     assert g.evaluate('consultas') == []
     assert g.evaluate('k => localStorage[k]', CLAVE) == guardado

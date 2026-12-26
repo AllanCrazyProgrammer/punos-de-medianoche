@@ -6,3 +6,4 @@
 assets/*.json -text -diff linguist-generated
 lib/*.min.js -diff linguist-vendored
 *.mp3 binary
+*.blend binary

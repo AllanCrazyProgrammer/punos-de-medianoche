@@ -5,6 +5,7 @@ taller/externo/
 taller/modelos/arenas/
 taller/modelos/libsculpt.so
 assets/*.mon
+*.blend[0-9]*
 .wrangler/
 node_modules/
 

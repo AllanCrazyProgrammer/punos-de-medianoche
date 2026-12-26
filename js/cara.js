@@ -109,6 +109,14 @@ function sueloBoca(P) {
   const C = {}; for (let i = 0; i < n; i++) (C[f(i)] = C[f(i)] || []).push(i); const V = Object.values(C).filter(v => v.length < 200).flat(); if (!V.length) return; const m0 = P.cabeza.nv, N = new Map(V.map((v, i) => [v, m0 + i])), T = [];
   for (let i = 0; i < ix.length; i += 3) if (N.has(ix[i])) { T.push(N.get(ix[i]), N.get(ix[i + 1]), N.get(ix[i + 2])); ix[i + 1] = ix[i + 2] = ix[i]; } a.index.needsUpdate = true;
   for (const k in b.attributes) { const A = b.attributes[k], O = a.attributes[k], z = A.itemSize, w = new A.array.constructor((m0 + V.length) * z); w.set(A.array.subarray(0, m0 * z)); const e = k === 'uv' ? [.763, .10].map(v => A.normalized ? v * 65535 : v) : null; V.forEach((v, i) => { for (let j = 0; j < z; j++) w[(m0 + i) * z + j] = e ? e[j] : O ? O.array[v * z + j] : 0; }); b.setAttribute(k, new THREE.BufferAttribute(w, z, A.normalized)); }
+  // Los vértices añadidos siguen la mandíbula, sin desplazamiento de la expresión.
+  if (b.morphAttributes.position) b.morphAttributes.position = b.morphAttributes.position.map(a => {
+    const datos = new Float32Array((m0 + V.length) * 3);
+    datos.set(a.array.subarray(0, m0 * 3));
+    const forma = new THREE.BufferAttribute(datos, 3);
+    forma.name = a.name;
+    return forma;
+  });
   b.setIndex([...b.index.array, ...T]); P.cabeza.nv = m0 + V.length;
 }
 const LIM = [[0, 0], [1, 0], [0, 1], [.5, 0], [.5, .5], [0, .5], [.33, .33], [.25, 0], [.75, 0], [.75, .25], [.25, .75], [0, .25], [0, .75]];
@@ -177,6 +185,12 @@ export class Cara {
     const e = .001 * k.c.esc, p = k.c.p; this.H = []; PT.forEach((n, i) => { for (const s of [1, -1]) { const [x, y, z, r] = p[n], q = i * 2 + (s < 0 ? 1 : 0); this.cu.uGc.value[q].set(x * s, y, z, 1 / (r * r)); this.cu.uGd.value[q].set(0, 0, 0, LADO[n] || 0); const f = (k.c.k && (k.c.k[n + (s > 0 ? 'L' : 'R')] || k.c.k[n])) || [1, 1, 1]; this.H.push({ n, s, q, f: f.map(v => v * e) }); } });
     ['na', 'fr'].forEach((n, i) => { const [x, y, z, r] = p[n], q = 14 + i; this.cu.uGc.value[q].set(x, y, z, 1 / (r * r)); this.cu.uGd.value[q].set(0, 0, 0, 1); const f = (k.c.k && k.c.k[n]) || [1, 1, 1]; this.H.push({ n, s: 0, q, f: f.map(v => v * e) }); });
     rig.jmin = k.c.jn;
+    // La máscara y la cara de Neferkal comparten la misma expresión esculpida.
+    this.formas = [];
+    for (const m of [ch.meshes.cabeza, ch.meshes.mascara]) {
+      const i = m?.morphTargetDictionary?.[ch.name === 'lobo' ? 'grunido' : 'sentencia'];
+      if (i !== undefined) this.formas.push([m.morphTargetInfluences, i]);
+    }
   }
   // animo de fondo: { nombre: cuanto }. Se mezcla despacio
   animo(o) { this.an = o; }
@@ -207,6 +221,10 @@ export class Cara {
   }
   pinta(P, K, w = 0) {
     const x = this.x, c = this.c, G = this.cu.uGd.value, v = k => x[IX[k]], fr = v('fr'), an = v('an'), anP = Math.max(0, an), anN = Math.max(0, -an), li = v('li'), ld = v('ld'), jx = v('jx'), cr = this.k.ojos;
+    if (this.formas.length) {
+      const gesto = cl(.36 * fr + .32 * (v('grL') + v('grR')), 0, 1);
+      for (const [pesos, i] of this.formas) pesos[i] = gesto;
+    }
     for (const h of this.H) {
       const L = h.s >= 0 ? 'L' : 'R', s = h.s, f = h.f; let a = 0, b = 0, z = 0; const so = s ? v('so' + L) : 0, mu = s ? v('mu' + L) : 0, gr = s ? v('gr' + L) : (v('grL') + v('grR')) / 2, me = s ? v('me' + L) : 0, ci = s ? v('ci' + L) : (v('ciL') + v('ciR')) / 2, ce = s ? v('ce' + L) : (v('ceL') + v('ceR')) / 2, pa = s ? v('pa' + L) : 0;
       if (h.n === 'bI') { a = -5.5 * fr * s; b = 9.5 * ci - 2 * fr + .6 * ce; z = 3 * fr + 1.2 * Math.abs(ci); } else if (h.n === 'bE') { a = -1.2 * fr * s; b = 9.5 * ce + 1.5 * ci; z = .8 * fr; } else if (h.n === 'me') { a = (1.6 * so + 1 * me) * s + 6 * ld; b = 7.5 * me + 5 * so + 2 * gr - 2.5 * mu; z = 5 * me + 3 * so - 1.5 * anN; }

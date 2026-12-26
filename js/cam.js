@@ -2,6 +2,58 @@
 import * as THREE from 'three';
 import { miraVukan, planoVukan, victoriaVukan } from './vukan.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+// En el plano lateral la longitud de una caída cambia mucho entre rivales.
+// Medir las siluetas en el plano de cámara antes de decidir cuánto abrir.
+export function limitesCuenta(P, L, caida) {
+  const eje = V().subVectors(L, P).normalize();
+  const derecha = V(-eje.z, 0, eje.x).normalize(), arriba = V().crossVectors(derecha, eje);
+  const p = V();
+  let izq = Infinity, der = -Infinity, inf = Infinity, sup = -Infinity;
+  function incluye(punto, radio) {
+    punto.sub(P);
+    const z = Math.max(.2, punto.dot(eje)), x = punto.dot(derecha), y = punto.dot(arriba);
+    izq = Math.min(izq, (x - radio) / z); der = Math.max(der, (x + radio) / z);
+    inf = Math.min(inf, (y - radio) / z); sup = Math.max(sup, (y + radio) / z);
+  }
+  for (const a of [caida.a, caida.enPie]) {
+    const s = a.rig.k * a.rig.s;
+    incluye(a.headC(p), .24 * s);
+    if (a.jin && a.rig.cal.v > .25) incluye(a.ch.bones.head.localToWorld(p.copy(a.rig.cal.d)), .19 * s);
+    incluye(a.world('pelvis', p), .20 * s);
+    incluye(a.world('neck', p), (a.jin ? .35 : .22) * s);
+    if (a.lure) incluye(a.world('luz3', p), .075 * s);
+    for (const lado of ['L', 'R']) {
+      incluye(a.world('uarm' + lado, p), .16 * s);
+      incluye(a.world('farm' + lado, p), .11 * s);
+      incluye(a.puno(lado, p), .155 * s);
+      incluye(a.world('foot' + lado, p), .125 * s);
+    }
+  }
+  return { izq, der, inf, sup };
+}
+function planoCuenta(P, L, caida, asp) {
+  const { izq, der, inf, sup } = limitesCuenta(P, L, caida);
+  const h = Math.max(.38, (der - izq) / (1.76 * asp), (sup - inf) / 1.44);
+  return { f: 2 * THREE.MathUtils.radToDeg(Math.atan(h)), x: (der + izq) / (4 * h * asp), y: -(sup + inf) / (4 * h) };
+}
+
+// Durante el saludo el puño sube por encima del tocado. Reservar también
+// el ancho de ambos codos y dejar sitio al marcador cuando aparezca.
+function planoNeferkal(cam, a, gloria) {
+  const s = a.rig.k * a.rig.s, t = a.mt;
+  const gira = THREE.MathUtils.smoothstep(t, .15, 2.65);
+  const datos = gloria ? 1 : THREE.MathUtils.smoothstep(t, 1.68, 2.74);
+  const ang = -.22 - .18 * (1 - gira) * cam.red;
+  const alto = Math.max(2.77 - .58 * gira, 1.79 / cam.asp);
+  const f = 36, d = s * alto / (2 * Math.tan(f * Math.PI / 360));
+  const alza = THREE.MathUtils.smoothstep(t, .55, 1.22) * (1 - THREE.MathUtils.smoothstep(t, 1.9, 2.6));
+  const L = a.base.clone().add(V(0, (1.27 + .26 * gira + .12 * alza) * s, .1 * s));
+  const P = a.base.clone().add(V(d * Math.sin(ang), (.87 + .22 * gira) * s, d * Math.cos(ang)));
+  const x = -.20 * datos * THREE.MathUtils.smoothstep(cam.asp, .82, 1.32);
+  const y = (.06 - .10 * THREE.MathUtils.smoothstep(cam.asp, .50, .96)) * datos;
+  return { P, L, f, k: 10, x, y };
+}
+
 export class Cam {
   constructor() { this.c = new THREE.PerspectiveCamera(42, 1, .05, 80); this.m = 'menu'; this.t = 0; this.p = V(0, 1.6, 4); this.l = V(0, 1.2, 0); this.f = 42; this.sh = 0; this.shT = 0; this.asp = 1; this.red = 1; this.f3 = null; this.k = 6; this.inset = { x: 0, y: 0 }; }
   size(w, h) { this.asp = w / h; this.w = w; this.h = h; this.c.aspect = this.asp; this.c.updateProjectionMatrix(); }
@@ -11,6 +63,7 @@ export class Cam {
   goal(F, solo) { // destino: posicion, mira, campo
     const ganador = this.m === 'victoria' ? F?.aJ : this.m === 'victoriaR' ? F?.aR : solo;
     if (ganador?.move === victoriaVukan) return planoVukan(this, ganador, !F);
+    if (ganador?.move?.corona) return planoNeferkal(this, ganador, !F);
     const v = this.asp < .8, m = this.m, J = F && F.aJ, R = F && F.aR, t = this.t; const P = V(), L = V(); let f = 42, k = 7, x = 0, y = 0;
     const base = () => { const hR = F ? F.cr.alto : 2.05, e = (hR - 2.05); if (v) { P.set(0, 2.10 + e * .3, 3.05); L.set(0, 1.12 + e * .4, -.5); f = 50 + Math.max(0, .52 - this.asp) * 34; } else { const s = Math.min(1, Math.max(0, (this.asp - .8) / .8)); P.set(0, 1.98 + e * .3, 2.42 - .06 * s); L.set(0, 1.235 + e * .5, -.62); f = 47 - 6 * s; } if (F && F.vista) { const q = F.vista, a = (P.z - q.zr) / (P.z - q.zj), y = (q.yj * a - q.yr) / (a - 1); P.y = Math.min(Math.max(P.y, y), P.y + .62);
       // la cara del rival queda siempre por debajo del marcador
@@ -27,6 +80,19 @@ export class Cam {
           const q = a * (v ? .58 : 1);
           P.z += .48 * q; P.y += .29 * q; L.y += .22 * q; f += 4 * q;
         } else { P.y += .08 * a * this.red; L.y += .06 * a * this.red; }
+      }
+      // En un gancho o al cuerpo, la melena y el nemes pueden tapar el contacto.
+      // Abrir por el hombro que ataca y acompañar la vuelta sin cambiar la puntería.
+      const golpe = J.move?.golpe;
+      if (F.J.estado === 'ataca' && (F.idJ === 'lobo' || F.idJ === 'momia') &&
+          (golpe === 'gancho' || golpe === 'cuerpo') && this.red === 1) {
+        const u = J.mt / J.move.hit, bajo = golpe === 'cuerpo';
+        const peso = THREE.MathUtils.smoothstep(u, 0, .81) * (1 - THREE.MathUtils.smoothstep(u, 1.13, 1.82));
+        const arco = peso * (v ? .63 : 1);
+        P.x += F.J.lado * arco * (bajo ? .96 : .50);
+        P.y += (bajo ? .11 : .04) * arco;
+        P.z -= .09 * arco;
+        L.y -= (bajo ? .095 : .015) * arco;
       }
       const r = F.R;
       if (r.atk && (r.mv?.ascenso || r.atk.low)) {
@@ -49,19 +115,19 @@ export class Cam {
       }
       const ab = F.R.estado === 'mareado' || F.R.estado === 'abierto'; if (ab) { P.z -= .16; f -= 1.5; } const sg = F.fu && F.fu.sig; if (sg && sg.lx) { P.y += .22; P.x -= sg.lx * .30; L.x += sg.lx * .16; } P.x += Math.sin(t * .5) * .03; P.y += Math.sin(t * .37) * .02; k = 7; }
     else if (m === 'intro' && F) { const h = R.headC(V()), u = Math.min(1, t / 2.4), e = u * u * (3 - 2 * u); base(); const jq = R.jin, P0 = V(-.55 + .7 * u, h.y - .30 + .12 * u, h.z + (v ? 1.15 : 1.0) + .35 * u), L0 = V(h.x, h.y - .10, h.z); if (jq) { const n = R.world('neck', V()); P0.set(h.x * .35 - .40 + .55 * u, Math.min(2.05, h.y - .02), h.z + (v ? 1.70 : 1.55) + .30 * u); L0.copy(h).lerp(n, v ? .42 : .30); L0.y += v ? -.10 : .02; } const w = Math.max(0, (e - .55) / .45); P.lerpVectors(P0, P, w * w); L.lerpVectors(L0, L, w * w); f = 38 + (f - 38) * w; k = t < .1 ? 60 : 9; }
-    else if ((m === 'ko' || m === 'caeJ' || sube) && F) {
+    else if ((m === 'ko' || m === 'caeJ' || sube) && F?.caida) {
       // El cuerpo manda el encuadre, también si el jugador se desploma
       // hacia la cámara. El centro de la calabaza se separa del torso.
       const yo = sube ? F.caida.local : m === 'caeJ', a = yo ? J : R, q = F.ult;
-      const lado = yo ? (a.jin ? -1 : 1) : q?.s || -1, pecho = a.chest(), cabeza = a.headC(V());
-      const centro = a.world('pelvis').lerp(pecho, .38).lerp(cabeza, a.jin ? .38 : .26);
-      const bajo = Math.min(1, Math.max(0, (1.20 - centro.y) / .82));
-      const cerca = this.asp < .56, altura = yo ? -.12 : .12;
-      const z = yo ? 2.23 : 1.34, dx = v ? (cerca ? 2.34 : 2.05) : 2.12;
-      P.set(lado * dx, 1.37 + .35 * bajo + (yo ? .34 : 0), z);
-      L.set(centro.x * .87, Math.max(.24, centro.y + altura - (yo ? 0 : .07 * bajo)), centro.z);
-      f = v ? 61 + (cerca ? 8 : 0) : this.asp < 1.18 ? 53 : 47;
-      k = 8;
+      const lado = F.caida.lado, cabeza = a.headC(V());
+      const fino = 1 - THREE.MathUtils.smoothstep(this.asp, .44, 1.20);
+      P.set(lado * (2.65 - .93 * fino), 1.30 + 1.18 * fino, yo ? 1.88 + .95 * fino : .74 + 2.02 * fino);
+      L.set(0, yo ? 1.02 : .83, yo ? .52 : -.69);
+      const plano = planoCuenta(P, L, F.caida, this.asp);
+      f = plano.f; x = plano.x; y = plano.y; k = 8;
+      // La caída del jugador hacia el objetivo atraviesa mucho más plano
+      // que la del rival. Seguirla de cerca hasta el rebote en la lona.
+      if (yo && t > .54 && t < 1.5) k = 34;
       if (sube) {
         // El plano de pelea pasa por encima de quien sigue tendido.
         // Volver detrás del jugador solo cuando se incorpora el torso.
@@ -69,7 +135,9 @@ export class Cam {
         const w = 1 - u * u * (3 - 2 * u);
         const p = P.clone(), l = L.clone(), campo = f;
         base();
+        const radio = THREE.MathUtils.lerp(P.distanceTo(L), p.distanceTo(l), w);
         P.lerp(p, w); L.lerp(l, w); f += (campo - f) * w;
+        P.sub(L).setLength(radio).add(L); x *= 1 - w; y *= 1 - w;
         k = 14;
       } else if (!yo && q) {
         // Conservar el contacto en primer plano. Abrir a tiempo para el
@@ -78,7 +146,7 @@ export class Cam {
         const cy = q.p.y * .32 + q.h.y * .68;
         P.lerp(V(q.p.x + lado * (v ? 1.49 : 1.27), cy - .025, q.h.z + (v ? 1.35 : 1.12)), w);
         L.lerp(V(q.h.x * .60 + cabeza.x * .40, cy - .035, q.h.z + .06), w);
-        f += ((v ? 58 : 42) - f) * w;
+        f += ((v ? 58 : 42) - f) * w; x *= 1 - w; y *= 1 - w;
         k = t < .06 ? 60 : 11;
       }
     }
