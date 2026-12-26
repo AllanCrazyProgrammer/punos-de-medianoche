@@ -237,7 +237,7 @@ export class Repeticion {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
   }
-  avanza(dt) {
+  avanza(dt, dibuja = true) {
     const { f, caida: c, camara } = this;
     this.t += dt;
     if (this.t >= this.duracion) return false;
@@ -268,7 +268,7 @@ export class Repeticion {
     const paso = t - this.anterior;
     fx.update(paso, camara, dt);
     arena.update(paso, f.pipe.H, c.a);
-    f.pipe.render(arena.scene, camara, f.t + this.t);
+    if (dibuja) f.pipe.render(arena.scene, camara, f.t + this.t);
     this.anterior = t;
     return true;
   }

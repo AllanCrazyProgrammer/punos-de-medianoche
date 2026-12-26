@@ -32,6 +32,8 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 
 También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
+**Si va lento.** Con los gráficos en Auto, el juego mide cada cuadro y baja la calidad hasta que alcanza, también en los menús, y lo recuerda para la próxima vez. Para revisar un aparato abre la página con `?fps` al final de la dirección: abajo salen los cuadros por segundo, la calidad en uso y el chip de video.
+
 ### Ensayo de golpes
 
 Abre [el ensayo local](http://localhost:8000/taller/vistas/elenco.html) con el servidor en marcha. Toca los retratos para elegir a los dos luchadores. La flecha doble intercambia sus puestos.
@@ -179,6 +181,7 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
+| `lento.py` | Que la calidad automática baje en celulares lentos y no toque a los que van bien |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
 
 `caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.

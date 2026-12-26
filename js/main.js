@@ -48,11 +48,15 @@ function guarda() { if (temporal) return; try { localStorage.setItem(KEY, JSON.s
 })();
 
 // ------------------------------------------------ motor
-const CAL = { alta: { dpr: 2, msaa: 4, capas: 18, sombra: 2048, bloom: true, tex: 0, lowq: 1 }, media: { dpr: 1.5, msaa: 4, capas: 12, sombra: 1024, bloom: true, tex: 0, lowq: .8 }, baja: { dpr: 1, msaa: 0, capas: 7, sombra: 512, bloom: true, tex: 1024, lowq: .5 } };
+const CAL = { alta: { dpr: 2, msaa: 4, capas: 18, sombra: 2048, bloom: true, tex: 0, lowq: 1 }, media: { dpr: 1.5, msaa: 4, capas: 12, sombra: 1024, bloom: true, tex: 0, lowq: .8 }, baja: { dpr: 1, msaa: 0, capas: 7, sombra: 512, bloom: true, tex: 1024, lowq: .5 }, minima: { dpr: .75, msaa: 0, capas: 4, sombra: 512, bloom: true, tex: 1024, lowq: .35, corta: 1 } };
+// calidad automática: escalones de más a menos. Cada aparato empieza en el suyo y baja si no alcanza a dibujar
+const ESCALA = [['alta', 2], ['alta', 1.7], ['alta', 1.4], ['alta', 1.1], ['media', 1.5], ['media', 1.2], ['media', 1], ['baja', 1], ['baja', .75], ['minima', .75], ['minima', .6]], TOPE = 8, ESC0 = movil ? (navigator.deviceMemory || 8) <= 3 ? 7 : 4 : 0, KEYC = KEY + '-graficos';
+let esc1 = ESC0; if (!temporal) try { const v = parseInt(localStorage.getItem(KEYC)); if (v > ESC0 && v < ESCALA.length) esc1 = v - 1; } catch (e) { } // si la otra vez iba muy lento, empieza un escalón arriba de donde acabó
 const game = window.juego = { pan: 'carga', f: null, chars: new Map(), pausa: false, t: 0 };
-let pipe, arena, fx, cam = new Cam(), nivelCal = prog.aj.cal === 'auto' ? (movil ? (navigator.deviceMemory || 8) <= 3 ? 'baja' : 'media' : 'alta') : prog.aj.cal, solo = null, soloR = null;
-function calidad(n) { nivelCal = n; const q = CAL[n]; Object.assign(pipe.q, { dpr: q.dpr, msaa: q.msaa, bloom: q.bloom }); arena.setShadow(q.sombra); fx.lowq = q.lowq; for (const c of game.chars.values()) capas(c); talla(); }
-function capas(c) { const n = CAL[nivelCal].capas; for (const k in c.meshes) { const m = c.meshes[k]; if (m.geometry.isInstancedBufferGeometry && m.userData.nl) { m.geometry.instanceCount = n; m.userData.nl.value = n; } } }
+let pipe, arena, fx, cam = new Cam(), nivelCal = prog.aj.cal === 'auto' ? ESCALA[esc1][0] : CAL[prog.aj.cal] ? prog.aj.cal : 'media', solo = null, soloR = null;
+function calidad(n, dpr = CAL[n].dpr) { nivelCal = n; const q = CAL[n]; Object.assign(pipe.q, { dpr, corta: q.corta, msaa: q.msaa, bloom: q.bloom }); arena.setShadow(q.sombra); fx.lowq = q.lowq; for (const c of new Set([...game.chars.values(), ...(game.f ? [game.f.aJ.ch, game.f.aR.ch] : [])])) capas(c); talla(); }
+function escalon(i) { esc1 = i; calidad(...ESCALA[i]); }
+function capas(c) { const n = CAL[nivelCal].capas; for (const k in c.meshes) { const m = c.meshes[k]; if (m.userData.recibe === undefined) m.userData.recibe = m.receiveShadow; m.receiveShadow = m.userData.recibe && !CAL[nivelCal].corta; if (m.geometry.isInstancedBufferGeometry && m.userData.nl) { m.geometry.instanceCount = n; m.userData.nl.value = n; } } }
 function talla() { const w = innerWidth, h = innerHeight; cam.size(w, h); document.body.classList.toggle('alto', w / h < .8); pipe.size(w, h); man.acomoda(); encuadraFicha(); }
 function calma() { cam.red = prog.aj.calma ? .15 : 1; arena.red = prog.aj.calma ? .2 : 1; document.body.classList.toggle('quieto', !!prog.aj.calma); }
 
@@ -78,7 +82,7 @@ async function trae(id) { // personaje con cache de tres
   return c;
 }
 async function traeArena(id) { const v = arena.id; if (v !== id) { await arena.load(id, 'assets/', CAL[nivelCal].tex); (game.arOk = game.arOk || new Set()).add(id); if (v && arena.id === id) dropTex(['/arena_' + v, '/env_' + v, '/lona_' + v + '.']); } }
-function monta(ch, o) { ch.root.visible = true; ch.cu.uFade.value = 1; ch.cu.uDiss.value = 0; ch.cu.uRim.value.set(0, 0, 0); ch.cu.uFlash.value.set(0, 0, 0); ch.cu.uGolA.value = 0; ch.cu.uGolP.value.y = -9; ch.cu.uGolF.value.set(0, 0, 0); ch.bones.handL.scale.setScalar(1); ch.bones.handR.scale.setScalar(1); ch.cu.uDan.value.set(0, 0, 0, 0); arena.scene.add(ch.root); const a = new Actor(ch, o); if (ch.name === 'tizon') new Jinete(a, { scene: arena.scene, cam: cam.c, fx, yo: o.facing < 0, son: { apaga: n => S.anillo(n), prende: n => S.prende(n), cae: k => S.fierro(k), golpe: () => S.bolos(), regana: () => S.risaC(3, .45) } }); if (ch.meshes.mascara_risa) { ch.meshes.mascara_risa.visible = true; ch.meshes.mascara_llanto.visible = false; } return a; }
+function monta(ch, o) { capas(ch); ch.root.visible = true; ch.cu.uFade.value = 1; ch.cu.uDiss.value = 0; ch.cu.uRim.value.set(0, 0, 0); ch.cu.uFlash.value.set(0, 0, 0); ch.cu.uGolA.value = 0; ch.cu.uGolP.value.y = -9; ch.cu.uGolF.value.set(0, 0, 0); ch.bones.handL.scale.setScalar(1); ch.bones.handR.scale.setScalar(1); ch.cu.uDan.value.set(0, 0, 0, 0); arena.scene.add(ch.root); const a = new Actor(ch, o); if (ch.name === 'tizon') new Jinete(a, { scene: arena.scene, cam: cam.c, fx, yo: o.facing < 0, son: { apaga: n => S.anillo(n), prende: n => S.prende(n), cae: k => S.fierro(k), golpe: () => S.bolos(), regana: () => S.risaC(3, .45) } }); if (ch.meshes.mascara_risa) { ch.meshes.mascara_risa.visible = true; ch.meshes.mascara_llanto.visible = false; } return a; }
 function quita(a) { if (!a) return; if (a.move === victoriaVukan) S.cortaAullido(); if (a.jin) a.jin.quita(); fx.trailOff(a); fx.tr = fx.tr.filter(t => { if (t.a === a) { t.s.mesh.parent.remove(t.s.mesh); t.s.mesh.geometry.dispose(); return false; } return true; }); a.ribbons.forEach(r => r.dispose()); a.root.parent && a.root.parent.remove(a.root); }
 
 // ------------------------------------------------ interfaz del combate
@@ -189,7 +193,7 @@ function mandosPant(vuelve) {
 function ajustes(vuelve) {
   const a = prog.aj;
   pon(`<section class="p" style="background:#120c18a8"><div class="caja"><h2>Ajustes</h2><div class="aj"><div class="gr"><span>Dificultad</span>${seg('sN', [['suave', 'Suave'], ['normal', 'Normal'], ['brutal', 'Brutal']], a.nivel)}</div><label><span>Música</span><input type="range" id="rM" min="0" max="100" value="${a.mus | 0}"></label><label><span>Sonido</span><input type="range" id="rS" min="0" max="100" value="${a.son | 0}"></label><label><span>Locutor (inglés)</span><input type="range" id="rL" min="0" max="100" value="${a.loc | 0}"></label><div class="gr"><span>Gráficos</span>${seg('sC', [['auto', 'Auto'], ['baja', 'Ligeros'], ['media', 'Medios'], ['alta', 'Altos']], a.cal)}</div><div class="gr"><span>Flechas de aviso</span>${seg('sP', [[1, 'Sí'], [0, 'No']], a.pistas)}</div><div class="gr"><span>Guía de combos</span>${seg('sG', [[1, 'Sí'], [0, 'No']], a.combos)}</div><div class="gr"><span>Vibración</span>${seg('sV', [[1, 'Sí'], [0, 'No']], a.vibra)}</div><div class="gr"><span>Destellos y sacudidas</span>${seg('sQ', [[0, 'Completos'], [1, 'Mínimos']], a.calma)}</div></div>${tactil ? '' : controles()}<div class="fila"><button class="cta" id="bL">Listo</button><button class="vol" id="bF">Pantalla completa</button></div></div></section>`);
-  const g = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S.ui(); $(id).querySelectorAll('button').forEach(x => x.classList.toggle('y', x === b)); f(b.dataset.v); aplica(); guarda(); }); g('#sN', v => a.nivel = v); g('#sC', v => { a.cal = v; calidad(v === 'auto' ? (movil ? 'media' : 'alta') : v); }); g('#sP', v => a.pistas = +v); g('#sG', v => a.combos = +v); g('#sV', v => a.vibra = +v); g('#sQ', v => a.calma = +v);
+  const g = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S.ui(); $(id).querySelectorAll('button').forEach(x => x.classList.toggle('y', x === b)); f(b.dataset.v); aplica(); guarda(); }); g('#sN', v => a.nivel = v); g('#sC', v => { a.cal = v; v === 'auto' ? escalon(ESC0) : calidad(v); limpiaMs(.5); }); g('#sP', v => a.pistas = +v); g('#sG', v => a.combos = +v); g('#sV', v => a.vibra = +v); g('#sQ', v => a.calma = +v);
   $('#rL').oninput = e => { a.loc = +e.target.value; aplica(); };
   $('#rL').onchange = () => { S.locutor('pelea'); guarda(); };
   $('#rM').oninput = e => { a.mus = +e.target.value; aplica(); }; $('#rS').oninput = e => { a.son = +e.target.value; aplica(); }; $('#rS').onchange = () => { S.punch(.8); guarda(); }; $('#rM').onchange = guarda; $('#bL').onclick = () => { S.back(); guarda(); vuelve(); }; $('#bF').onclick = () => { try { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { $('#bF').textContent = 'Este visor no la permite'; }); } catch (e) { $('#bF').textContent = 'Este visor no la permite'; } };
@@ -332,22 +336,39 @@ function padMenu(i) { if (i === 0) { const f = document.activeElement; f && f.cl
 function pad() { let g; try { g = [...navigator.getGamepads()].find(x => x && x.connected); } catch (e) { return; } if (!g) return; const n = {}; g.buttons.forEach((b, i) => { if (b.pressed) n[i] = 1; }); const x = g.axes[0] || 0, y = g.axes[1] || 0; if (x < -.55) n[14] = 1; if (x > .55) n[15] = 1; if (y > .55) n[13] = 1; if (y < -.6) n[12] = 1; for (const i in n) if (!pv[i]) { au.unlock(); if (puerta) puerta(); else if (pase) { if ([0, 1, 9].includes(+i)) cierraRepeticion(); } else if (+i === 9) pausa(); else if (game.f && !game.pausa && !pant.querySelector('button')) manda(PA[i], true); else padMenu(+i); } for (const i in pv) if (!n[i] && PA[i]) manda(PA[i], false); pv = n; }
 
 // ------------------------------------------------ bucle
-let last = 0, ms = 16, cuadros = 0, baja = 0;
+let last = 0, tms = [], acu = 0, calma0 = .6, med = 0, lentos = 0;
+const limpiaMs = t => { tms = []; acu = 0; calma0 = t; };
 function cuadro(t) {
-  requestAnimationFrame(cuadro); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return; avanza(Math.min(raw, .05)); // calidad automatica
-  if (prog.aj.cal === 'auto' && game.f && !game.pausa && raw < .25) { ms += (raw * 1000 - ms) * .04; if (++cuadros > 100) { cuadros = 0; if (ms > 25 && baja < 4) { baja++; if (pipe.q.dpr > 1.05) { pipe.q.dpr = Math.max(1, pipe.q.dpr - .3); talla(); } else if (nivelCal !== 'baja') { const d = pipe.q.dpr; calidad(nivelCal === 'alta' ? 'media' : 'baja'); pipe.q.dpr = Math.min(d, CAL[nivelCal].dpr); talla(); } else { pipe.q.dpr = .75; talla(); } } } }
+  requestAnimationFrame(cuadro); if (game.manual) return; const raw = (t - last) / 1000; last = t; if (raw <= 0) return;
+  // si el aparato dibuja menos de 20 cuadros por segundo, la pelea avanza en varios pasos por cuadro para no verse en cámara lenta
+  const n = med > .045 ? Math.min(3, Math.ceil(raw / .05)) : 1, dt = Math.min(raw / n, .05); for (let i = 1; i < n; i++) avanza(dt, false); avanza(dt); mide(raw);
 }
-function avanza(dt) {
+// mide cuánto tarda cada cuadro, en los menús y en la pelea, y baja la calidad si va lento. Usa la mediana para no contar tirones sueltos
+function mide(raw) {
+  if (raw > 2 || game.pausa || !(puerta || carga.classList.contains('ido'))) { limpiaMs(.6); return; } if (calma0 > 0) { calma0 -= Math.min(raw, .2); return; }
+  tms.push(raw); acu += raw; if (tms.length < 60 && (acu < 1.5 || tms.length < 5)) return; med = tms.sort((a, b) => a - b)[tms.length >> 1]; limpiaMs(0); if (rotuloMs) rotuloMs();
+  if (prog.aj.cal !== 'auto' || med <= .025) { lentos = 0; return; } if (med <= .04 && ++lentos < 2) return; lentos = 0;
+  // los escalones mínimos son solo para menos de 25 cuadros por segundo: hay celulares que se limitan solos a 30 para ahorrar batería
+  const d = window.devicePixelRatio || 1, ve = i => ESCALA[i][0] + Math.min(d, ESCALA[i][1]), fin = med > .04 ? ESCALA.length - 1 : TOPE; let i = esc1; for (let k = med > .08 ? 3 : med > .05 ? 2 : 1; k && i < fin; k--) { const v = ve(i); while (i < fin && ve(i) === v) i++; }
+  if (i === esc1) return; escalon(i); limpiaMs(.3); if (med > .04 && !temporal) try { localStorage.setItem(KEYC, i); } catch (e) { }
+}
+// con ?fps en la dirección se ve en pantalla qué tan rápido va y con qué gráficos, para revisar un aparato
+let rotuloMs = null;
+function rotula() {
+  const e = document.createElement('div'), gl = pipe.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), gpu = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); e.id = 'fps'; e.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99;padding:3px 8px;background:#000c;color:#fff;font:13px/1.35 monospace;pointer-events:none;max-width:100vw'; e.textContent = 'Midiendo'; document.body.append(e);
+  rotuloMs = () => { e.textContent = `${Math.round(1 / med)} cuadros por segundo | ${nivelCal} ${pipe.q.dpr} | ${pipe.W}x${pipe.H} | ${gpu} | memoria ${navigator.deviceMemory || '?'}`; };
+}
+function avanza(dt, dibuja = true) {
   pad();
   if (pase) {
     const { r, barra } = pase;
-    if (r.avanza(dt)) { barra.style.transform = 'scaleX(' + r.t / r.duracion + ')'; return; }
+    if (r.avanza(dt, dibuja)) { barra.style.transform = 'scaleX(' + r.t / r.duracion + ')'; return; }
     cierraRepeticion();
   }
   game.t += dt; const f = game.f; if (f && !game.pausa) { if (f.modo !== 'duo' || !SALA.vigila()) f.update(dt); if (game.guia && game.f) guiaMira(f); else if (game.f) MT.mira(f, dt); } else if (solo) { if (solo.cola) for (let i = 0; i < solo.cola.length; i++) { const q = solo.cola[i]; q.t -= dt; if (q.t <= 0) { solo.cola.splice(i--, 1); q.f(); } } if (solo.caras && solo.cara && (solo.ct -= dt) < 0) { const L = solo.caras, n = L[(solo.ci = (solo.ci || 0) + 1) % L.length]; solo.ct = 3.2 + Math.random() * 3.5; solo.cara.gesto(n, { d: n === 'risa' ? 1.7 : 1.3, a: .16, s: .4, lado: Math.random() < .5 ? 1 : -1 }); } solo.update(dt); fx.update(dt, cam.c); pipe.fx.flash.multiplyScalar(Math.exp(-dt * 5)); }
   if (ui.con && (!f || f.fase !== 'pelea' || f.t < f.fu.rotaT)) { ui.con = 0; $('#consejo').classList.remove('va'); } if (prog.aj.calma) pipe.fx.flash.multiplyScalar(.5); if (!game.pausa) cam.update(dt, f, solo); const enLona = !!f && (cam.m === 'caeJ' || cam.m === 'ko' || f.fase === 'subeR');
   if (game.enLona !== enLona) { game.enLona = enLona; document.body.classList.toggle('enLona', enLona); }
-  const ci = !!f && ((cam.m === 'ko' && cam.t < 1.3) || cam.m === 'furia'); if (ci !== game.cine) { game.cine = ci; document.body.classList.toggle('cine', ci); } arena.update(game.pausa ? 0 : dt, pipe.H, game.f?.caida?.a); pipe.render(arena.scene, cam.c, game.t);
+  const ci = !!f && ((cam.m === 'ko' && cam.t < 1.3) || cam.m === 'furia'); if (ci !== game.cine) { game.cine = ci; document.body.classList.toggle('cine', ci); } arena.update(game.pausa ? 0 : dt, pipe.H, game.f?.caida?.a); if (dibuja) pipe.render(arena.scene, cam.c, game.t);
 }
 game.avanza = avanza; game.api = { MT, SALA, viste, une, puntos, prepara, titulo, fichas, cartel, entrena, abre, gloria, ajustes, finPelea, trae, traeArena, empieza, calidad, talla, prog: () => prog, cam, get fx() { return fx; }, get pipe() { return pipe; }, get arena() { return arena; }, get solo() { return solo; }, manda, M, THREE };
 function fallo(e) { console.error(e); carga.classList.remove('ido'); $('#cTxt').textContent = 'No se pudo cargar. Revisa tu conexión y vuelve a abrir la página.'; $('#cNum').textContent = ''; }
@@ -355,7 +376,7 @@ export async function inicio(pantalla = titulo) {
   puerta = () => {}; if (!document.hidden) au.unlock(); if (pantalla === titulo) au.music('titulo');
   try { pipe = new Pipe($('#lienzo')); } catch (e) { $('#cTxt').textContent = 'Este navegador no tiene WebGL activo. Prueba con Chrome, Safari o Firefox actualizados.'; return; }
   $('#lienzo').addEventListener('webglcontextlost', e => { e.preventDefault(); carga.classList.remove('ido'); $('#cTxt').textContent = 'El sistema cerró los gráficos. Vuelve a cargar la página para seguir.'; });
-  arena = new Arena(pipe); fx = new FX(arena.scene, pipe); U.furTex.value = makeFurTexture(); calidad(nivelCal); aplica(); addEventListener('resize', talla); addEventListener('orientationchange', () => setTimeout(talla, 250)); if (!tactil) document.body.classList.add('teclas'); else $('#lvT').textContent = 'Toca rápido la pantalla';
+  arena = new Arena(pipe); fx = new FX(arena.scene, pipe); U.furTex.value = makeFurTexture(); prog.aj.cal === 'auto' ? escalon(esc1) : calidad(nivelCal); if (/[?&]fps\b/.test(location.search)) rotula(); aplica(); addEventListener('resize', talla); addEventListener('orientationchange', () => setTimeout(talla, 250)); if (!tactil) document.body.classList.add('teclas'); else $('#lvT').textContent = 'Toca rápido la pantalla';
   try { cargando('Afilando garras', falta([prog.elegido], prog.elegido) + (PESOS.comun || 0)); await fx.load(); await pantalla(); game.listo = true; entrada(); } catch (e) { fallo(e); return; } requestAnimationFrame(t => { last = t; requestAnimationFrame(cuadro); });
 }
 if (!temporal) inicio();

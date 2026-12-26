@@ -52,7 +52,8 @@ export class Pipe {
   }
   pass(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(qs, qc); }
   render(scene, cam, time) {
-    const r = this.r; r.setRenderTarget(this.main); r.render(scene, cam);
+    const r = this.r; if (this.q.corta) { r.shadowMap.autoUpdate = false; if (this.par = !this.par) r.shadowMap.needsUpdate = true; } else r.shadowMap.autoUpdate = true; // en mínimos la sombra se dibuja un cuadro sí y otro no
+    r.setRenderTarget(this.main); r.render(scene, cam);
     if (this.q.bloom) {
       this.mBright.uniforms.t.value = this.main.texture; this.mBright.uniforms.px.value.set(1 / this.W, 1 / this.H); this.pass(this.mBright, this.b[0]);
       for (let i = 1; i < 4; i++) { this.mDown.uniforms.t.value = this.b[i - 1].texture; this.mDown.uniforms.px.value.set(1 / this.b[i - 1].width, 1 / this.b[i - 1].height); this.pass(this.mDown, this.b[i]); }
