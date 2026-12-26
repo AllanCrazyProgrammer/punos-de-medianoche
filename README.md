@@ -26,8 +26,9 @@ Luego abre http://localhost:8000. Con `--red` también puedes entrar desde el ce
 | Agacharse | ↓ o S | Botón, o deslizar hacia abajo |
 | Guardia | ↑ o W | Botón, o dejar el pulgar izquierdo quieto |
 | Jab, gancho, cuerpo, upper | J K L I, o Z X C V | Botones, o tocar y deslizar con el pulgar derecho |
-| Técnica y poder | U y Espacio | Botones, o deslizar el pulgar izquierdo hacia arriba |
+| Técnica y poder | U para la técnica, Espacio u O para el poder | Botones, o deslizar el pulgar izquierdo hacia arriba |
 | Pausa | Esc o P | Botón de arriba |
+| Ver el nocaut y volver al resultado | R y Esc | Ver repetición y Volver |
 
 También funciona con control. En el celular se escoge entre botones y solo gestos, y los botones se pueden mover.
 
@@ -38,7 +39,7 @@ También funciona con control. En el celular se escoge entre botones y solo gest
 Abre [el ensayo local](http://localhost:8000/taller/vistas/elenco.html) con el servidor en marcha. Toca los retratos para elegir a los dos luchadores. La flecha doble intercambia sus puestos.
 
 - **Practicar golpes** deja al rival sin guardia. Empiezas con la furia llena y puedes repetir los golpes sin límite de tiempo.
-- **Ensayar nocaut** presenta a la pareja con el locutor en inglés. Al oír «Fight!», pulsa **K** o **I** para derribar al rival de un golpe. La primera caída decide el combate.
+- **Ensayar nocaut** presenta a la pareja con el locutor en inglés y te da la furia completa. Al oír «Fight!», pulsa **J**, **K**, **L**, **I** o **O**. La primera caída decide el combate. Solo en este ensayo, hasta un golpe ligero apaga el último anillo de Tizón.
 - **Contra la máquina** abre una pelea con defensa, esquivas, contraataques y cuenta en la lona.
 
 Puedes probar los siete personajes sin música. El ensayo funciona sin entrar en la sala en línea y sin leer ni guardar el avance de la campaña. Pulsa **Cambiar pareja** para volver al selector.
@@ -80,7 +81,8 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los dem
 | `assets/` | Mallas, texturas, arenas y retratos, ya listos |
 | `android/` | La aplicación de Android, el programa que la arma y sus pruebas |
 | `servidor/` | La sala de Dos jugadores por internet |
-| `taller/modelos/` | Los programas que esculpen los monstruos, pintan sus texturas y dibujan las arenas |
+| [`taller/modelos/blender/`](taller/modelos/blender/) | Las escenas editables de los siete luchadores y del caballo de Tizón |
+| `taller/modelos/` | El exportador de Blender, los generadores originales, las texturas y las arenas |
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/web/` | El programa que arma la página web, su ícono y la imagen que sale al compartir el enlace |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
@@ -89,25 +91,41 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los dem
 
 Los pasos laterales y las agachadas de `js/defensas.js` conservan los mismos controles para todo el elenco. Cuando el rival esquiva, el guante sigue hacia donde estaba antes de moverse. Un golpe a destiempo puede encontrarlo de regreso. Al recibir un impacto, el cuello, la cadera y los brazos reaccionan según el lado, la fuerza, la altura y el peso del luchador.
 
+`js/nocauts.js` combina la trayectoria del golpe decisivo con el peso, los apoyos y los gestos de quien cae. El jab provoca dos pasos en falso. El gancho gira la cabeza y derriba al rival de costado, según la mano que conectó. El uppercut lo levanta y lo deja de espaldas. Un golpe al cuerpo lo dobla de rodillas. Cada poder tiene una entrada propia según el atacante.
+
 `js/lona.js` sincroniza el movimiento del esqueleto con la caída, el ruido de la lona y la vibración de las cuerdas. Para incorporarte durante la cuenta, pulsa repetidamente cualquier botón o toca la pantalla. En una pelea normal el árbitro cuenta hasta diez. Algunos retos terminan con la primera caída.
 
-| Luchador | Caída | Sonido al recibir un golpe |
-|---|---|---|
-| Vukán | Cae de rodillas, intenta alzarse y aúlla | Cuero y pelaje |
-| Neferkal | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
-| Galvano | Dos sacudidas, caída en bloque y una última descarga | Metal y arco eléctrico |
-| Farol | La luz parpadea, se apaga y da dos coletazos | Agua y escamas |
-| Vesperia | Intenta levantar el vuelo y pliega las alas al caer | Membrana y aleteo |
-| Maestro Umbra | Se agrieta la máscara y se inclina en una reverencia | Máscara resquebrajada |
-| Tizón | Busca a tientas la calabaza que rueda por la lona | Corteza hueca y brasas |
+El luchador en pie tiene su propia animación en `js/derribos.js`. Deja que el brazo termine el golpe, sigue la caída con la mirada y mantiene su postura durante la cuenta. Cuando el rival se incorpora, vuelve a la guardia. En un duelo puedes interrumpir la pose con una provocación. La cámara usa la posición de ambos cuerpos para encuadrar la lona tanto en horizontal como en vertical.
+
+| Luchador | Tras derribar al rival | Al caer por un jab | Sonido al recibir un golpe |
+|---|---|---|---|
+| Vukán | Abre las garras, enseña los colmillos y se inclina hacia el rival | Cae de rodillas, intenta alzarse y aúlla | Cuero y pelaje |
+| Neferkal | Recoge un puño sobre el pecho y señala la lona con el otro | Las vendas se sueltan y se desploma de espaldas | Lino y arena |
+| Galvano | Choca los guanteletes y salta una chispa | Dos sacudidas, caída en bloque y una última descarga | Metal y arco eléctrico |
+| Farol | Se agacha y acerca el señuelo luminoso | La luz parpadea, se apaga y da dos coletazos | Agua y escamas |
+| Vesperia | Despliega las alas y recoge una mano al pecho | Intenta levantar el vuelo y pliega las alas al caer | Membrana y aleteo |
+| Maestro Umbra | Hace una reverencia y extiende un guante hacia la lona | Se agrieta la máscara y se inclina en una reverencia | Máscara resquebrajada |
+| Tizón | Alza la calabaza encendida y la acerca al caído | Busca a tientas la calabaza que rueda por la lona | Corteza hueca y brasas |
+
+### Repetir el nocaut
+
+Cuando ganes o pierdas por nocaut, pulsa **Ver repetición** o **R** en el resultado. Verás el contacto a cámara lenta y el aterrizaje desde otra posición. Pulsa **Volver** o **Esc** para salir antes. Puedes repetir la jugada cuantas veces quieras hasta dejar el resultado. Con un mando, elige el botón con la cruceta y confirma con A. Para volver, pulsa A, B o Inicio. Las peleas decididas por puntos no tienen repetición.
+
+`js/repeticion.js` guarda en memoria hasta 210 muestras recientes de ambos esqueletos, los gestos y los accesorios. Marca el instante del último impacto y la llegada a la lona con el reloj del combate. Una segunda cámara reproduce e interpola esas poses mientras la partida queda en pausa. El sonido y las partículas acompañan los dos contactos. La repetición se descarta al dejar la pelea y no se envía por la red.
 
 ### Victoria de Vukán
 
-En **Ensayar nocaut**, selecciona a Vukán, gana con un golpe y deja abierto el marcador. El lobo baja los guantes, toma aire, levanta el hocico y aúlla durante casi cinco segundos. Después sostiene la mirada hasta que cambies de pantalla. También lo hace cuando gana el rival y al completar la cartelera.
+En **Ensayar nocaut**, selecciona a Vukán, gana con un golpe y deja abierto el marcador. El lobo baja los guantes, toma aire, levanta el hocico y aúlla durante casi cinco segundos. Después mira a la cámara, da un paso y adelanta la garra izquierda. Mantiene la postura de ataque y la mirada hasta que cambies de pantalla. También lo hace cuando gana el rival y al completar la cartelera.
 
 `js/vukan.js` define las poses, el movimiento de cámara y la orientación de cada ojo. El audio empieza con una inhalación a los 1,59 segundos del corte al ganador. `js/audio.js` carga `assets/vukan-aullido.mp3` cuando aparece el lobo y atenúa la música y las campanadas de los retos mientras suena. El control de efectos regula la voz de Vukán. El locutor tiene su propio volumen.
 
-Para rehacer el audio desde la raíz, usa `python3 taller/aullido.py /ruta/a/aullido.wav` con la toma original de Sound, el banco de combate del proyecto, NumPy y FFmpeg. Para jugar basta el MP3 incluido.
+El proceso de edición sube el tono de la vocal en dos impulsos, sin acelerar la respiración ni acortar el aullido. Para rehacer el audio desde la raíz, usa `python3 taller/aullido.py /ruta/a/aullido.wav` con la toma original de Sound, el banco de combate del proyecto, NumPy y FFmpeg. Para jugar basta el MP3 incluido.
+
+### Victoria de Neferkal
+
+En [Neferkal contra Vukán](http://localhost:8000/taller/vistas/elenco.html?yo=momia&rival=lobo), pulsa **Ensayar nocaut**. Cuando oigas «Fight!», pulsa **I** para lanzar un upper o **K** para un gancho. Durante la caída Neferkal sigue al rival con la mirada. Cuando gana, alza el puño izquierdo por fuera del tocado, cierra el derecho sobre el pectoral e inclina la cabeza.
+
+`momia_victoria` en `js/golpes.js` controla el saludo. `planoNeferkal` en `js/cam.js` deja sitio al puño y al marcador. En el corte a la cámara frontal, `js/actor.js` vuelve a colgar las vendas de los anclajes para que el cambio de posición no les dé impulso.
 
 ### Golpes y sonido
 
@@ -157,8 +175,9 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `efectos.py` | Recortes del banco original y sonido de respaldo si faltan los archivos |
 | `audio_combate.py`, `audio_ring.py` | Niveles y separación de las tomas, mezcla de voces, cortes del locutor, materiales, silencio y respaldo si falta un banco |
 | `sincronia.py` | Comprueba la sincronía de las 42 parejas a 44,1 y 48 kHz y el sonido de respaldo si faltan archivos. Mide la mezcla de Web Audio antes de la salida al dispositivo |
-| `lona.py` | Esquivas ante golpes reales, caídas por golpes, técnicas y poderes, reacción de las cuerdas, cuenta y recuperación de los siete luchadores |
-| `victoria.py` | Victoria de Vukán por nocaut y decisión en ambos lados, mirada, campeonato, audio, salida anticipada y silencio |
+| `lona.py` | Esquivas, caídas por golpes, técnicas y poderes, reacción de las cuerdas, poses de derribo, encuadre de la cuenta y recuperación de los siete luchadores |
+| `nocauts.py` | Los cuatro golpes y los poderes desde ambas esquinas, contacto, encuadre, sonido, salida y conservación del resultado a 30, 60 y 120 FPS. Con `--todos` prueba los 42 cruces |
+| `victoria.py` | Nocaut, decisión y campeonato de Vukán y Neferkal. Comprueba el aullido, la mirada, el paso de ataque, la salida anticipada, el silencio y el recorrido de los puños y las vendas durante el saludo |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
 | `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
@@ -167,9 +186,60 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 
 `caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.
 
-## Rehacer los modelos
+## Editar un personaje en Blender
 
-Solo hace falta si vas a cambiar un monstruo o una arena. Los cuerpos parten de la malla humana de MakeHuman, que se baja aparte:
+Abre una de las escenas en Blender 5.2. Cada archivo incluye la malla, las texturas, el esqueleto y una acción de prueba de cuatro segundos. Con **Espacio** puedes ver la guardia y los dos golpes marcados en la línea de tiempo, o el relincho del caballo. Con **F12** puedes renderizar la vista de estudio.
+
+| Escena | Identificador para exportar | Detalle editable |
+|---|---|---|
+| [Vukán](taller/modelos/blender/Vukan.blend) | `lobo` | Musculatura de los brazos, brazales, pelaje, cicatriz, colmillos, cadena articulada y puntas de las garras |
+| [Neferkal](taller/modelos/blender/Neferkal.blend) | `momia` | Media máscara, tocado articulado, cobra, pectoral y anclajes de las vendas |
+| [Galvano](taller/modelos/blender/Galvano.blend) | `galvano` | Monóculo, bobina, grapas y electrodos |
+| [Farol](taller/modelos/blender/Farol.blend) | `farol` | Aletas y cuatro huesos del señuelo |
+| [Vesperia](taller/modelos/blender/Vesperia.blend) | `vesperia` | Clave de forma `abrir` en cada ala y tres huesos del cabello |
+| [Maestro Umbra](taller/modelos/blender/MaestroUmbra.blend) | `umbra` | Máscaras de risa y llanto, melena y casaca |
+| [Tizón](taller/modelos/blender/Tizon.blend) | `tizon` | Calabaza articulada, herraduras y vestuario |
+| [Caballo de Tizón](taller/modelos/blender/Caballo.blend) | `caballo` | Esqueleto de cuadrúpedo, silla, orejas y quijada |
+
+Activa las superposiciones para ver los huesos. Para esculpir, selecciona el esqueleto y elige **Posición de reposo** en sus propiedades. Puedes ocultar el estudio y la colección de efectos de vista previa. Conserva los nombres de las piezas y los huesos que usan las animaciones. Aplica los modificadores de modelado antes de exportar y deja activos el esqueleto y la previsualización del pelo.
+
+### Vukán y Neferkal
+
+En la malla `cuerpo`, las claves de forma `tensionL` y `tensionR` contraen los brazos. La cabeza de Vukán tiene la clave `grunido`. En Neferkal, `sentencia` mueve a la vez la cabeza y la media máscara. Al esculpir una expresión, edita la clave correspondiente y conserva la posición de los ojos.
+
+En Vukán, `Peinado` y `Largo` controlan el pelo. El alfa del atributo `Tono` en la cabeza y el cuerpo regula la cobertura de la pintura sobre el pelaje. Al cambiar la forma del brazo, ajusta también los mechones de `mechonC`, los grilletes y las placas de `brazales`. Cada mitad de los brazales está ligada a su antebrazo, `farmL` o `farmR`. En cada malla de garras, el grupo de vértices `Puntas` marca un vértice por garra para el inicio de cada estela.
+
+Los huesos `cadenaL` y `cadenaR` de Vukán y `nemesL` y `nemesR` de Neferkal permiten revisar la inercia de cada lado. En el ring, `js/actor.js` calcula su movimiento a partir de la velocidad del punto de apoyo. Para probar ambos lados, abre [Vukán contra Neferkal](http://localhost:8000/taller/vistas/elenco.html?yo=lobo&rival=momia) en el servidor local e intercambia los luchadores.
+
+### Pasar cambios al juego
+
+Guarda la escena. Desde la raíz del repositorio en macOS, estos comandos exportan a Vesperia y actualizan la barra de carga. En otros sistemas puedes sustituir la ruta por `blender`.
+
+```bash
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P taller/modelos/exporta_blender.py -- vesperia
+python3 taller/modelos/pesos.py
+```
+
+Puedes pasar varios identificadores o quitar `vesperia` para exportar los ocho modelos. Con `--salida taller/salida/prueba` puedes ensayar en otra carpeta. Para comprobar que las escenas guardadas corresponden a las mallas publicables, ejecuta lo siguiente. La comprobación solo lee archivos.
+
+```bash
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P taller/modelos/exporta_blender.py -- --comprobar
+```
+
+Para probar también los pesos, las texturas empaquetadas y una edición temporal en cada archivo, ejecuta la prueba desde la raíz. Los cambios de prueba se descartan al cerrar Blender.
+
+```bash
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P taller/pruebas/modelos_blender.py
+```
+
+El exportador genera `assets/<identificador>.json` a partir de la malla en reposo, las normales, las UV, los pesos de los huesos, los colores, las claves de forma y las propiedades del material y del esqueleto. Las texturas del juego son los WebP de `assets/`. Si las repintas, guarda allí las imágenes actualizadas y vuelve a empaquetarlas en la escena.
+
+En la web y en Android, Three.js anima los modelos exportados. Las luces, la cámara y las acciones de prueba se quedan en Blender. El juego sigue calculando los golpes, las expresiones, la caída, la victoria y los efectos en tiempo real. Puedes probar el resultado en [el ensayo local](http://localhost:8000/taller/vistas/elenco.html).
+
+### Reconstruir las bases originales
+
+Los siguientes programas conservan el proceso original de escultura. Escriben sobre los recursos del juego y se usan solo para reconstruir las bases. La edición habitual parte de los archivos `.blend` de arriba. Para reconstruir los cuerpos se descarga la malla de MakeHuman aparte.
 
 ```bash
 git clone https://github.com/makehumancommunity/mpfb2 taller/externo/mpfb2
@@ -240,7 +310,7 @@ Cada programa genera el MP3 y su índice juntos en `assets/` y `js/`. Los WAV y 
 
 ## Agregar un monstruo
 
-1. **Modelo y arena:** un programa nuevo en `taller/modelos/`, su arena en `arenas.py` y su niebla en `compone.py`.
+1. **Modelo y arena:** una escena en `taller/modelos/blender/`, su identificador en `MODELOS` de `exporta_blender.py`, su arena en `arenas.py` y su niebla en `compone.py`.
 2. **Ficha:** datos, textos y su lugar en la cartelera, en `chars.js` y `arena.js`.
 3. **Cuerpo:** `golpes.js`, `guardias.js`, `gestos.js`, `cara.js` y `dano.js`.
 4. **Pelea:** su furia en `furia.js`; técnica, poder y ataque especial en `fight.js`; voz y tema en `audio.js`.

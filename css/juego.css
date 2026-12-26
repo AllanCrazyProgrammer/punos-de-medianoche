@@ -256,3 +256,41 @@ svg{display:block;width:100%;height:100%;fill:currentColor}
   .enLona #levanta b{font-size:25px}
   .enLona #lvT{font-size:14px}
 }
+
+/* Repetición. Etiquetas sobre las bandas, centro libre para el contacto. */
+.tituloNocaut{display:flex;flex-wrap:wrap;align-items:center;gap:10px clamp(16px,2.2vw,36px)}
+#verNocaut,#volverNocaut{display:inline-flex;align-items:center;gap:9px;padding:7px 16px;min-height:44px;color:#ffda91;font:800 clamp(20px,2.1vw,26px)/1 var(--con);border:1px solid #d0a24cbb;background:#160f1ccc;white-space:nowrap}
+#verNocaut svg{width:1em;height:1em;flex:none}
+#verNocaut:hover,#volverNocaut:hover{background:#ffda91;color:var(--noche)}
+#repeticion{--m:max(20px,4vw);position:absolute;inset:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:center;pointer-events:auto;padding:calc(var(--st) + max(10px,3.5vh)) calc(var(--sr) + var(--m)) calc(var(--sb) + max(14px,4vh)) calc(var(--sl) + var(--m));background:linear-gradient(#0c0710ed 0%,transparent 19%,transparent 78%,#0c0710ed 100%);text-shadow:0 2px 8px #000}
+#repeticion strong{font:800 clamp(16px,1.7vw,22px)/1 var(--con);letter-spacing:.13em;color:#ffda91;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+#repeticion strong::before{content:"";width:.83em;height:.72em;clip-path:polygon(0 50%,50% 0,50% 50%,100% 0,100% 100%,50% 50%,50% 100%);background:currentColor}
+#volverNocaut{font-size:21px;color:var(--hueso);border-color:#ece4d077;gap:13px}
+#volverNocaut span{font:500 25px/1 var(--con)}
+#repeticion div{grid-area:3/1/4/-1;display:flex;gap:14px;align-items:center;font:650 clamp(20px,2.2vw,32px)/1.05 var(--con)}
+#repeticion b{font:800 clamp(29px,3.65vw,58px)/1 var(--got)}
+#repeticion div span{border-left:1px solid var(--laton);padding-left:14px;color:#ffda91}
+#repeticion i{position:absolute;bottom:var(--sb);left:0;right:0;height:3px;background:linear-gradient(90deg,#805222,#eebe62 91%,#fff1c4);transform:scaleX(0);transform-origin:left}
+@media(max-aspect-ratio:4/5){
+ .fin .tituloNocaut{margin-bottom:auto;gap:12px}
+ .fin .tituloNocaut h2{margin-bottom:0}
+ #verNocaut{font-size:19px;padding:6px 11px;gap:7px}
+ #repeticion div{flex-direction:column;align-items:start;gap:4px}
+ #repeticion div span{padding:0;border:0}
+ #repeticion b{font-size:40px}
+}
+@media(max-height:480px){
+ #repeticion{padding-top:calc(6px + var(--st));padding-bottom:calc(10px + var(--sb))}
+ #verNocaut,#volverNocaut{font-size:18px;padding:5px 10px;min-height:38px}
+ #repeticion b{font-size:26px}
+}
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ .fin .tituloNocaut~.dos{width:min(78vw,740px);grid-template-columns:1fr 1.15fr;gap:14px}
+ .fin .tituloNocaut~.dos .res{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 9px}
+ .fin .tituloNocaut~.dos .res dd{font-size:24px}
+ .fin .tituloNocaut~.dos :is(dt,.toq li,.meta,.con){font-size:15px;line-height:1.06}
+ .fin .tituloNocaut~.dos .cb{width:14px;height:14px}
+}
+@media(max-height:520px) and (max-aspect-ratio:4/5){
+ .aullido .fin .tituloNocaut~.dos{max-height:calc(54dvh - 44px)}
+}

@@ -113,6 +113,11 @@ export class Arena {
   setShadow(n) { if (this.key.shadow.mapSize.x !== n) { this.key.shadow.mapSize.set(n, n); this.key.shadow.map && this.key.shadow.map.dispose(); this.key.shadow.map = null; } this.key.castShadow = n > 0; }
   apply() { const c = this.c, d = 1 - this.dark * .93, f = this.fu, k = f ? this.fk : 0, z = n => 1 + ((f && f[n] !== undefined ? f[n] : 1) - 1) * k, y = this.ray, fl = f && f.parpadeo ? 1 + f.parpadeo * this.red * k * (.5 * Math.sin(this.t * 7.3) * Math.sin(this.t * 11.1) + .3 * Math.sin(this.t * 17.3)) : 1; this.tine(); this.key.intensity = c.ki * d * z('ki') * (1 + y * .5); this.r1.intensity = c.r1i * (1 - this.dark * .80) * z('r1i') * fl + y * 7; this.r2.intensity = c.r2i * (1 - this.dark * .85) * z('r2i') * fl + y * 4; this.fill.intensity = c.fi * 1.7 * d * z('fi'); this.scene.environmentIntensity = c.env * (1 - this.dark * .92) * z('env'); this.dm.uniforms.ray.value = y; this.dm.uniforms.dark.value = this.dark; this.shaftM.uniforms.k.value = d; }
   light(p, col, e) { this.pt.position.copy(p); this.pt.color.set(col); this.ptE = e; }
+  finImpacto() {
+    this.ptE = this.pt.intensity = this.shake = 0;
+    for (const r of this.ropes) r.userData.cuerda.impulso = 0;
+    this.cuerdas();
+  }
   golpeLona(p, peso) {
     this.shake = Math.max(this.shake, .72 * peso);
     // La vibración llega antes a la cuerda más cercana y pierde fuerza al subir.
