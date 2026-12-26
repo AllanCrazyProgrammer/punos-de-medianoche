@@ -12,6 +12,8 @@ import { GUARDIAS } from './guardias.js';
 import { Caida } from './lona.js';
 import { Repeticion } from './repeticion.js';
 import { Furia } from './furia.js';
+import { Estrategia } from './estrategia.js';
+import { Postura } from './postura.js';
 const ESPECIAL_R = { frenesi: 'Frenesí', vendas: 'Vendas malditas', descarga: 'Descarga', apagon: 'Apagón', vals: 'Vals oscuro', telon: 'Telón', suelta: 'Cabeza suelta' };
 const CONTRA = ['acecho', 'estatua', 'sombras'], TIPO = { rDirecto: 'jab', rGancho: 'gancho', rCuerpo: 'cuerpo', rUpper: 'upper', rMazo: 'upper' };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
@@ -30,7 +32,9 @@ function apoya(p, a, b, radio) {
 export class Fight {
   constructor(o) { // {idJ, idR, aJ, aR, fx, arena, pipe, cam, ui, nivel, practica, asaltos}
     Object.assign(this, o); const rg = this.rg = { hpR: 1, dr: 1, dj: 1, w: 1, esp: 1, caidasR: 3, unaJ: 0, sinG: 0, oscuro: 0, reloj: 90, furia: 0, sed: 0, ...(o.reglas || {}) }, N0 = NIVEL[o.nivel || 'normal']; this.nv = { ...N0, w: N0.w * rg.w, d: N0.d * rg.dr, hp: N0.hp * rg.hpR, esp: N0.esp * rg.esp }; const cj = this.cj = CHARS[o.idJ], cr = this.cr = CHARS[o.idR]; this.t = 0; this.slowT = 0; this.slowK = 1; this.stop = 0; this.seqs = []; this.asalto = 1; this.nAs = rg.asaltos || o.asaltos || 3; this.reloj = rg.reloj; this.bai = 0; this.ultG = ''; this.colG = o.colG || CHARS[o.idJ].guantes; this.fase = 'intro'; this.inBuf = null; this.fila = []; this.held = {};
+    this.estrategia = o.canal || o.practica ? null : new Estrategia(o.idR, o.nivel);
     this.aJ.personaje = o.idJ; this.aR.personaje = o.idR;
+    this.aJ.postura = new Postura(o.idJ); this.aR.postura = new Postura(o.idR);
     this.aJ.alPisar = () => { if (this.fase === 'pelea') S.paso(cj.voz, .60); };
     this.aR.alPisar = () => { if (this.fase === 'pelea') S.paso(cr.voz, .46); };
     this.J = { hp: rg.hpJ ? Math.min(cj.hp, rg.hpJ) : cj.hp, max: cj.hp, st: 100, furia: rg.furiaJ || 0, estado: 'libre', t: 0, dir: 0, caidas: 0, rev: o.idJ === 'momia' && !rg.sinRev ? 1 : 0, lado: 1, dano: 0, crit: 0, vuln: 1, cansado: 0, ultAt: 0, combo: 0, comboT: 0, inv: 0, sombra: 0, sec: [], secT: -9, hd: 'L', toco: 0 };
@@ -40,6 +44,10 @@ export class Fight {
     this.aR.ponGuardias(GUARDIAS[o.idR]); this.aJ.ponGuardias(GUARDIAS[o.idJ], 1); this.fu = new Furia(this);
     // linea de vista: la camara sube lo necesario para que tu personaje nunca tape la cara del rival
     const cab = (x, s) => { x.rig.apply(x.stance); const c = x.rig.cal && s < 0, h = c ? x.rig.wp.neck : x.rig.headPos, k = x.rig.k; return [h.y * k + (c ? -.05 : .12) * k * x.rig.s, x.base.z + s * h.z * k]; }, [yj, zj] = cab(this.aJ, -1), [yr, zr] = cab(this.aR, 1); this.vista = { cy: yj, yj: yj + (cj.tope || .15), zj, yr: yr - (this.aR.rig.cal ? .29 : .42), yc: this.aR.rig.cal ? (this.aR.rig.wp.neck.y + .36 * this.aR.rig.s) * this.aR.rig.k : yr + .20 * this.aR.rig.k, zr };
+    // En la cámara de combate el jugador tiene una escala distinta.
+    // Conservar la altura de referencia incluso si luego se agacha.
+    this.aR.postura.menton = yj - .06;
+    this.aR.postura.pecho = 1.02 * this.aJ.rig.k;
     this.repeticion = new Repeticion(this);
   }
   // ---- utilidades
@@ -198,6 +206,7 @@ export class Fight {
   // golpes y los duelos pueden confirmar la caída más tarde que el impacto.
   impacto(defensor, tipo, p, lado, poder = false) {
     const local = defensor === this.J, autor = local ? this.cr : this.cj;
+    if (!local && !poder && this.J.estado === 'ataca') this.estrategia?.recibe(this.t, tipo);
     const nombre = local && !this.duelo ? ESPECIAL_R[autor.rival.esp] : autor.poder[0];
     defensor.impacto = { t: this.t, tipo, p: p.clone(), lado: lado || 1,
       poder: poder ? (local ? this.idR : this.idJ) : null, nombrePoder: poder ? nombre : null };
@@ -243,11 +252,16 @@ export class Fight {
   planea() {
     if (this.fu.toca()) { this.fu.entra(); return; } if (this.fu.on) { this.R.cola = this.fu.plan(); this.siguiente(); return; }
     const R = this.R, c = this.cr.rival; const f = R.hp > R.max * .66 ? 0 : R.hp > R.max * .33 ? 1 : 2; const nf = Math.min(2, Math.max(f, R.caidas)); if (nf > R.fase || (R.esp <= 0 && R.fase > 0 && Math.random() < .45)) { R.fase = nf; R.esp = 14; this.especialR(); return; }
-    R.cola = pick(c.pat[R.fase]).map(a => ({ ...a })); this.siguiente();
+    const opciones = c.pat[R.fase];
+    R.cola = this.estrategia?.elige(this.t, opciones) || pick(opciones).map(a => ({ ...a }));
+    this.siguiente();
   }
   siguiente() {
-    const R = this.R; if (!R.cola.length) { this.setR('espera'); const [a, b] = this.cr.rival.espera; R.espera = rnd(a, b) * this.nv.esp * (this.fu.on ? .5 : R.fase === 2 ? .8 : 1); R.guardia = Math.random() < .62 ? 'alta' : 'baja'; this.poseGuardia(); this.aR.lureBias = 0; return; }
+    const R = this.R; if (!R.cola.length) { this.setR('espera'); const [a, b] = this.cr.rival.espera; R.espera = rnd(a, b) * this.nv.esp * (this.fu.on ? .5 : R.fase === 2 ? .8 : 1); R.guardia = this.eligeGuardia(.62); this.poseGuardia(); this.aR.lureBias = 0; return; }
     const a = R.cola.shift(); this.lanza(a);
+  }
+  eligeGuardia(base) {
+    return this.estrategia?.guardia(this.t, base) || (Math.random() < base ? 'alta' : 'baja');
   }
   poseGuardia() { const R = this.R; this.aR.guardia(R.sinG > 0 ? 'floja' : R.guardia); }
   lanza(a) {
@@ -260,10 +274,12 @@ export class Fight {
     this.cara(A, 'amenaza', { d: w + .10, a: w * .45, s: .10, pri: 1 }); this.ui.pista(a, w); this.fu.inicia(a, w); if (a.d >= 20) S.growl(this.cr.voz, .7, Math.min(.50, w * .7), 1);
   }
   golpeaR() { // termina el aviso: sale el golpe
+    this.aR.postura.lanza(this.R.atk.d);
     const R = this.R, A = this.aR; this.setR('golpea'); this.cara(A, R.atk.d >= 18 ? 'grito' : 'esfuerzo', { d: .34, a: .03, s: .16, pri: 1 }); A.mspeed = 1 / Math.max(.8, Math.min(1.1, this.nv.w)); R.hitIn = (R.mv.hit - R.mv.wind) / A.mspeed; const ti = R.atk.tipo || TIPO[R.atk.m] || 'jab'; S.lanza(this.cr.voz, ti, R.hitIn, R.sd); if (!R.atk.sinMano) ESTILO[this.idR].sale(this.ctx(A, R.atk.s || -1, R.sd === 'H' ? 'L' : R.sd, ti, R.hitIn, R.atk.low ? this.aimJlow : this.aimJ)); this.trailR = .34; this.fu.suelta(R.atk);
   }
   impactoR() {
     const R = this.R, J = this.J, a = R.atk, e = J.estado; let ev = null; if (e === 'esquiva' && J.t > .02 && J.t < .40) ev = J.dir < 0 ? 'L' : 'R'; else if (e === 'agacha' && J.t > .02 && J.t < .46) ev = 'D'; if (J.inv > 0) ev = 'X';
+    this.estrategia?.defensa(this.t, ev, e);
     if (e === 'espejo') { this.stats.devuelto++; this.setJ('libre'); S.mask(); S.parry(this.idm, R.sd, a.tipo || TIPO[a.m], this.idJ); this.ui.aviso('¡Devuelto!', 'violeta'); const p = this.aR.headC(); p.z += .15; this.J.lado = 1; this.conecta(20 * this.cj.pw, 'upper', p, 1.6, 1); this.marea(2.0, 7); return; }
     if (a.guardia) { this.soloGuardia(a, e, ev); return; }
     if (ev === 'X' || (ev && a.e.includes(ev))) { this.falla(J.t < (this.cj === CHARS.farol ? .22 : .175) && ev !== 'X'); return; }
@@ -426,6 +442,8 @@ export class Fight {
     this.aJ.ch.cu.uFlash.value.multiplyScalar(Math.exp(-rdt * 14)); this.aR.ch.cu.uFlash.value.multiplyScalar(Math.exp(-rdt * 14)); let dt = rdt; if (this.slowT > 0) { this.slowT -= rdt; dt *= this.slowK; } const vis = dt; if (this.stop > 0) { this.stop -= rdt; dt *= .04; } this.t += dt; const J = this.J, R = this.R, A = this.aR;
     for (let i = 0; i < this.seqs.length; i++) { const s = this.seqs[i]; s.t -= dt; if (s.t <= 0) { this.seqs.splice(i--, 1); s.f(); } }
     this.fu.tic(dt, rdt);
+    this.aJ.postura.actualiza(dt, this.fase === 'pelea', J, this.hJ);
+    this.aR.postura.actualiza(dt, this.fase === 'pelea', R, this.hR);
     // ambiente
     const am = this.amb || (this.amb = { dark: 0, sand: 0, water: 0 }), pf = this.pipe.fx; if (this.rg.oscuro && ['pelea', 'previo', 'cuentaR', 'cuentaJ', 'sube', 'subeR'].includes(this.fase) && this.cam.m !== 'ko') am.dark = Math.max(am.dark, this.rg.oscuro); const q = 1 - Math.exp(-rdt * 4); this.arena.dark += (am.dark - this.arena.dark) * q; pf.sand += (am.sand - pf.sand) * q; if (pf.sand < .01) pf.sand = 0; pf.water += (am.water - pf.water) * q; if (pf.water < .01) pf.water = 0; pf.hurt *= Math.exp(-rdt * 3.4); if (J.hp < J.max * .28 && this.fase === 'pelea') { pf.hurt = Math.max(pf.hurt, .22 + .12 * Math.sin(this.t * 5)); this.hb = (this.hb || 0) - rdt; if (this.hb <= 0) { this.hb = .95; S.heart(); } } pf.chroma *= Math.exp(-rdt * 8); pf.radial *= Math.exp(-rdt * 5); pf.flash.multiplyScalar(Math.exp(-rdt * 9)); if (this.cam.m !== 'poder') pf.bars += ((['ko', 'intro', 'furia', 'victoria', 'victoriaR'].includes(this.cam.m) ? 1 : 0) - pf.bars) * q; pf.sat += ((J.cansado > 0 ? .45 : 1) - pf.sat) * q;
     for (const [a, id] of [[this.aJ, this.idJ], [this.aR, this.idR]]) if (a.lure) { const g = (1 + .25 * Math.sin(this.t * 3) + am.dark * 1.2) * (a.cara ? .3 + .7 * a.cara.luz : 1); (a.ch.lumC ? a.ch.cu.uLum.value.copy(a.ch.lumC) : a.ch.cu.uLum.value.setRGB(.10, .85, 1)).multiplyScalar(2.4 * g); if (am.dark > .5 && Math.random() < .5) { this.arena.light(a.world('luz3'), '#ffb84a', 3.2); } }
@@ -484,19 +502,19 @@ export class Fight {
       if ((J.cansado > 0 || J.st < 25 || vj < .35) && ['libre', 'guardia'].includes(J.estado) && this.t >= (J.aliento || 0)) {
         S.respira(this.cj.voz, J.cansado > 0 ? 1.2 : .9); J.aliento = this.t + 2.4;
       }
-      if (vr < .36 && e === 'espera' && this.t >= (R.aliento || 0)) {
+      if ((vr < .36 || this.aR.postura.fatiga > .64) && e === 'espera' && this.t >= (R.aliento || 0)) {
         S.respira(this.cr.voz, .76); R.aliento = this.t + 3.1;
       }
     }
     if (a) {
-      const o = this._oR || (this._oR = {}), can = clamp((.55 - vr) / .45, 0, 1); for (const k in o) o[k] = 0;
+      const o = this._oR || (this._oR = {}), can = Math.max(clamp((.55 - vr) / .45, 0, 1), this.aR.postura.fatiga * .84); for (const k in o) o[k] = 0;
       if (e === 'cae' || f === 'cuentaR') o.ko = this.ct > -.1 ? 1 : 0; else if (e === 'mareado') o.mareo = 1; else if (e === 'atrapado') o.miedo = 1; else if (e === 'abierto') { o.miedo = .6; o.cansancio = .2 + .4 * can; }
       else if (f === 'descanso' || f === 'previo') { o.calma = 1 - can; o.cansancio = can; } else { o.foco = 1 - .45 * can; o.coraje = clamp(.22 * R.fase + Math.max(0, -dif) * .45, 0, .7) * (1 - .4 * can); o.cansancio = can * .95; o.burla = dif > .22 ? (dif - .22) * .8 : 0; if (this.fu.on) { o.coraje = .85; o.foco = .15; o.cansancio *= .25; o.burla *= .4; } }
       a.animo(o); const bajo = e === 'aviso' && R.atk && R.atk.low; a.mira(0, bajo ? -1 : -.12);
       if (!this.fu.on) this.voltea(this.aR, 'R', !(o.mareo || o.ko || o.miedo > .7 || can > .55 || (a.ev && /^dolor|triste/.test(a.ev.n))), ['aviso', 'golpea', 'finta'].includes(e), dt); this.rostro('R', a, o, dt);
     }
     if (b) {
-      const o = this._oJ || (this._oJ = {}), can = clamp((.5 - vj) / .4, 0, 1), k = J.estado; for (const q in o) o[q] = 0;
+      const o = this._oJ || (this._oJ = {}), can = Math.max(clamp((.5 - vj) / .4, 0, 1), this.aJ.postura.fatiga), k = J.estado; for (const q in o) o[q] = 0;
       if (k === 'cae' || f === 'cuentaJ') o.ko = 1; else if (k === 'atrapado') o.miedo = 1; else { o.foco = 1; o.coraje = .25; o.cansancio = can * .6; if (k === 'guardia') o.aprieta = .5; } b.animo(o); b.mira(0, 0);
       this.voltea(this.aJ, 'J', !(o.ko || can > .7 || (b.ev && /^dolor|triste/.test(b.ev.n))), k === 'espejo', dt); this.rostro('J', b, o, dt);
     }
@@ -530,7 +548,7 @@ export class Fight {
     else if (R.estado === 'aviso') { const w = R.atk.w * R.wk, falta = w - R.t; this.fu.avisa(R.atk, R.t, w, dt); if (!R.sono && falta < .34) { R.sono = 1; const lo = R.atk.e === 'D'; S.tell(lo ? 1 : 0, this.cr.voz); const p = R.atk.sp === 'vendas' ? A.chest() : R.sd === 'H' || R.mv.g || R.atk.sinMano ? A.headC() : A.handPos(R.sd || 'L'); p.z += .12; const gu = R.atk.guardia; if (R.atk.sp !== 'puno') { this.fx.glint(p, gu ? '#8affb0' : R.atk.b >= 1 ? '#ff4a3a' : lo ? '#6fd8ff' : '#ffd070', .55); A.ch.cu.uRim.value.set(gu ? '#20ff70' : R.atk.b >= 1 ? '#ff2a1a' : lo ? '#1a8cff' : '#ff9a2a').multiplyScalar(1.1); } } if (R.t >= w) { if (R.atk.sp === 'vendas') this.vendasR(); else this.golpeaR(); } }
     else if (R.estado === 'golpea') { if (R.t >= R.hitIn) this.impactoR(); }
     else if (R.estado === 'recupera') { if (R.t >= R.rec) this.siguiente(); }
-    else if (R.estado === 'abierto' || R.estado === 'mareado') { R.abierto -= dt; if (R.estado === 'mareado' && !A.move && R.abierto > .3) A.play(M.mareado); if (R.abierto <= 0) { if (R.estado === 'mareado') A.sacude(); A.stop(); R.cola = []; this.setR('espera'); R.espera = rnd(.25, .6) * this.nv.esp; R.guardia = Math.random() < .6 ? 'alta' : 'baja'; this.poseGuardia(); if (R.fin && Math.random() < .5) { this.tapaZ = R.guardia; this.tapaT = this.t + .40; } } }
+    else if (R.estado === 'abierto' || R.estado === 'mareado') { R.abierto -= dt; if (R.estado === 'mareado' && !A.move && R.abierto > .3) A.play(M.mareado); if (R.abierto <= 0) { if (R.estado === 'mareado') A.sacude(); A.stop(); R.cola = []; this.setR('espera'); R.espera = rnd(.25, .6) * this.nv.esp; R.guardia = this.eligeGuardia(.6); this.poseGuardia(); if (R.fin && Math.random() < .5) { this.tapaZ = R.guardia; this.tapaT = this.t + .40; } } }
   }
   vendasR() { // latigo que atrapa
     const R = this.R, J = this.J, A = this.aR, a = R.atk; this.setR('golpea'); R.hitIn = 99; S.whip(); A.play(M.latigoI, { speed: 1.4 }); this.fx.lash(() => A.handPos('L'), () => this.aJ.chest().add(V(0, 0, -.1)), .55);

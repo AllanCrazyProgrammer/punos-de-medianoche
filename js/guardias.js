@@ -12,8 +12,8 @@ export const GUARDIAS = {
     baja: G([.120, .07, .150], [1, -.55, -.15], -50, { spit: 7, pyaw: 7, syaw: 5, hpit: -5, py: -.05 }), bajaT: G([.095, .05, .135], [1, -.7, -.10], -50, { spit: 8, hpit: -5, py: -.05, shrug: 4 }) },
   // cruza los brazos como faraon
   momia: { cara: .14, pu: .137, paso: [.024, 1.5, 3.0],
-    alta: G([-.095, -.09, .165], [.55, -1, .15], -30, { pyaw: 10, syaw: 5, hpit: 4, shrug: 4 }, { R: [.095, -.07, .045] }), altaT: G([-.092, .0, .160], [.40, -1, .15], -30, { spit: 7, hpit: 8, shrug: 10, py: -.04 }, { R: [.092, .02, .040] }),
-    baja: G([-.085, .05, .180], [1, -.35, -.15], -30, { spit: 6, pyaw: 10, syaw: 5, hpit: -3, py: -.03 }, { R: [.085, .09, .060] }), bajaT: G([-.090, .05, .165], [1, -.45, -.10], -30, { spit: 10, hpit: -4, py: -.05, shrug: 4 }, { R: [.090, .09, .050] }) },
+    alta: G([-.095, -.095, .24], [.55, -1, .15], -30, { pyaw: 10, syaw: 5, hpit: 4, shrug: 4 }, { R: [.095, -.07, .045] }), altaT: G([-.092, -.02, .21], [.40, -1, .15], -30, { spit: 7, hpit: 8, shrug: 10, py: -.04 }, { R: [.092, .02, .040] }),
+    baja: G([-.085, .045, .248], [1, -.35, -.15], -30, { spit: 6, pyaw: 10, syaw: 5, hpit: -3, py: -.03 }, { R: [.085, .09, .060] }), bajaT: G([-.090, .04, .236], [1, -.45, -.10], -30, { spit: 10, hpit: -4, py: -.05, shrug: 4 }, { R: [.090, .09, .050] }) },
   // un muro: antebrazos juntos y parados
   galvano: { cara: .14, pu: .152, paso: [.030, 1.5, 3.0],
     alta: G([.135, -.095, .150], [.20, -1, .18], -45, { pyaw: 10, syaw: 6, hpit: 3, shrug: 6 }), altaT: G([.104, -.005, .145], [.08, -1, .18], -45, { spit: 5, hpit: 8, shrug: 12, py: -.04 }),
@@ -24,8 +24,8 @@ export const GUARDIAS = {
     baja: G([.115, .10, .165], [1, .05, -.05], -50, { spit: 5, pyaw: 9, syaw: 6, hpit: -4, py: -.04 }), bajaT: G([.098, .08, .145], [1, -.15, -.05], -50, { spit: 7, hpit: -5, py: -.05, shrug: 4 }) },
   // el antebrazo cruza como una capa y el otro guante cuida la mejilla
   vesperia: { cara: .13, pu: .125, paso: [.060, .6, 1.4],
-    alta: G([-.075, -.10, .145], [1, -.25, .15], -40, { pyaw: 6, syaw: 4, hpit: 3, shrug: 4 }, { R: [-.140, -.02, .035], cR: [-.25, -1, .15] }), altaT: G([-.050, -.01, .150], [1, -.20, .15], -40, { spit: 8, hpit: 8, shrug: 8, py: -.05, syaw: 6 }, { R: [-.115, .05, .050], cR: [-.25, -1, .15] }),
-    baja: G([-.060, .02, .165], [1, -.30, .05], -40, { spit: 5, pyaw: 6, syaw: 6, hpit: -2, py: -.03 }, { R: [-.095, .18, .150], cR: [-.6, -1, .10] }), bajaT: G([-.050, .01, .150], [1, -.40, .05], -40, { spit: 9, hpit: -4, py: -.05, shrug: 4 }, { R: [-.065, .16, .135], cR: [-.8, -.8, .10] }) },
+    alta: G([-.052, -.105, .184], [1, -.25, .15], -40, { pyaw: 6, syaw: 4, hpit: 3, shrug: 4 }, { R: [-.155, -.012, .028], cR: [-.25, -1, .15] }), altaT: G([-.042, -.03, .20], [1, -.20, .15], -40, { spit: 8, hpit: 8, shrug: 8, py: -.05, syaw: 6 }, { R: [-.152, .055, .043], cR: [-.25, -1, .15] }),
+    baja: G([-.044, .012, .21], [1, -.30, .05], -40, { spit: 5, pyaw: 6, syaw: 6, hpit: -2, py: -.03 }, { R: [-.135, .188, .122], cR: [-.6, -1, .10] }), bajaT: G([-.032, -.01, .186], [1, -.40, .05], -40, { spit: 9, hpit: -4, py: -.05, shrug: 4 }, { R: [-.122, .174, .124], cR: [-.8, -.8, .10] }) },
   // sube los guantes como quien cierra un telon; abajo los junta como mayordomo
   umbra: { cara: .13, pu: .118, paso: [.042, 1.0, 2.3],
     alta: G([.105, -.065, .135], [.12, -1, .20], -45, { spit: 3, pyaw: 5, syaw: 3, hpit: 2, shrug: 4 }), altaT: G([.078, .015, .130], [.0, -1, .20], -45, { spit: 7, hpit: 8, shrug: 10, py: -.05 }),

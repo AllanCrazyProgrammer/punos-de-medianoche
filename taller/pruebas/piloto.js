@@ -1,16 +1,17 @@
 // Piloto automático: juega una pelea completa sin dibujarla y cuenta lo que pasó.
 // p: qué tan seguido acierta la defensa (0 a 1). usa: qué tan seguido intenta un combo (0 a 1). noche: 1 si después debe salir la pantalla de resultado.
-([p,usa,noche])=>{let seq=null;const P=juego.api.pipe,r=P.render;P.render=()=>{};const f=juego.f,m=(a,d)=>juego.api.manda(a,d);let t=0,last=null,plan=null,cd=0,log={},gu=0;const dt=1/60;let fin=null;const U0=f.ui;f.ui={...f.ui,fin:(g,por,s)=>{fin={g,por,s:{...s}}},descanso:(n,c)=>{log.desc=n;c()},vibra:0};
+// azar permite separar las decisiones del piloto de las partículas y la IA.
+([p,usa,noche,azar=Math.random])=>{let seq=null;const P=juego.api.pipe,r=P.render;P.render=()=>{};const f=juego.f,m=(a,d)=>juego.api.manda(a,d);let t=0,last=null,plan=null,cd=0,log={},gu=0;const dt=1/60;let fin=null;const U0=f.ui;f.ui={...f.ui,fin:(g,por,s)=>{fin={g,por,s:{...s}}},descanso:(n,c)=>{log.desc=n;c()},vibra:0};
  const fu=f.fu,F={ent:0,rot:0,tf:0,rec:0,apag:0,usos:{},mal:[]};const en=fu.entra.bind(fu);fu.entra=c=>{F.ent++;F.t1=F.t1||+t.toFixed(0);en(c)};const ro=fu.rompe.bind(fu);fu.rompe=()=>{F.rot++;ro()};const co=fu.cobra.bind(fu);fu.cobra=n=>{const a=fu.marcas;co(n);if(fu.on||F.rot)F.apag+=Math.max(0,a-fu.marcas)};const ini=fu.inicia.bind(fu);fu.inicia=(a,w)=>{if(fu.on){const k=(a.sp||a.m);(F.usos[k]=F.usos[k]||[0,0])[0]++}ini(a,w)};const gj=f.golpeaJ.bind(f);f.golpeaJ=(a,k)=>{if(fu.on){F.rec++;const q=a.sp||a.m;if(F.usos[q])F.usos[q][1]++}gj(a,k)};
  for(;t<420&&!fin;t+=dt){juego.avanza(dt);const R=f.R,J=f.J;cd-=dt;if(fu.on&&f.fase==='pelea')F.tf+=dt;
   if(![f.aR.off.x,f.aR.root.position.y,J.hp,R.hp,R.t].every(Number.isFinite)){F.mal.push('NaN');break}
-  if(f.fase==='cuentaJ'&&Math.random()<.11)m('jab',true);
-  if(J.estado==='atrapado'&&Math.random()<.12)m('jab',true);
+  if(f.fase==='cuentaJ'&&azar()<.11)m('jab',true);
+  if(J.estado==='atrapado'&&azar()<.12)m('jab',true);
   if(f.fase!=='pelea'){if(gu){gu=0;m('guardia',false)}continue}
   const act=R.estado==='aviso'||R.estado==='golpea';if(gu&&!act){gu=0;m('guardia',false)}
-  if(R.estado!=='abierto'&&R.estado!=='mareado')seq=null;if(R.estado==='aviso'&&R.atk!==last){last=R.atk;const ok=Math.random()<p;const e=R.atk.e;const a=R.atk.guardia?(ok?'guardia':Math.random()<.5?'nada':'izq'):ok?(e==='D'?'abajo':e==='R'?'der':e==='L'?'izq':Math.random()<.5?'izq':'der'):(Math.random()<.4?'nada':Math.random()<.5?'abajo':'izq');plan={a,en:.10+Math.random()*.16,ok}}
+  if(R.estado!=='abierto'&&R.estado!=='mareado')seq=null;if(R.estado==='aviso'&&R.atk!==last){last=R.atk;const ok=azar()<p;const e=R.atk.e;const a=R.atk.guardia?(ok?'guardia':azar()<.5?'nada':'izq'):ok?(e==='D'?'abajo':e==='R'?'der':e==='L'?'izq':azar()<.5?'izq':'der'):(azar()<.4?'nada':azar()<.5?'abajo':'izq');plan={a,en:.10+azar()*.16,ok}}
   if(plan&&act){const falta=R.estado==='aviso'?R.atk.w*R.wk-R.t+(R.mv.hit-R.mv.wind):R.hitIn-R.t;if(R.atk.rompe&&plan.ok&&R.atk.faltan>0&&falta>.6){if(cd<=0&&R.t>.25){m('cuerpo',true);cd=.40}}else if(falta<plan.en){if(plan.a==='guardia'){gu=1;m('guardia',true)}else if(plan.a!=='nada'){m(plan.a,true);m(plan.a,false)}plan=null}}
-  else if((R.estado==='abierto'||R.estado==='mareado')&&cd<=0){if(J.furia>=3&&Math.random()<.5)m('poder',true);else if(J.furia>=1&&Math.random()<.12)m('tecnica',true);else {if(!seq||!seq.length)seq=Math.random()<usa?_C[f.idJ][Math.random()*3|0].s.slice():[['jab','gancho','gancho','cuerpo','upper'][Math.random()*5|0]];if(J.estado==='remate'){cd=.05}else{m(seq.shift(),true);cd=.15}}}
-  else if(R.estado==='espera'&&cd<=0&&J.st>45&&J.estado==='libre'){m(R.guardia==='alta'?'cuerpo':'jab',true);cd=.45+Math.random()*.5}}
+  else if((R.estado==='abierto'||R.estado==='mareado')&&cd<=0){if(J.furia>=3&&azar()<.5)m('poder',true);else if(J.furia>=1&&azar()<.12)m('tecnica',true);else {if(!seq||!seq.length)seq=azar()<usa?_C[f.idJ][azar()*3|0].s.slice():[['jab','gancho','gancho','cuerpo','upper'][azar()*5|0]];if(J.estado==='remate'){cd=.05}else{m(seq.shift(),true);cd=.15}}}
+  else if(R.estado==='espera'&&cd<=0&&J.st>45&&J.estado==='libre'){m(R.guardia==='alta'?'cuerpo':'jab',true);cd=.45+azar()*.5}}
  P.render=r;F.tf=+F.tf.toFixed(0);const q=fu,A=f.aR,u=A.ch.cu;F.resto={piso:!!(q.piso&&q.piso.visible),pL:!!(q.pL&&q.pL.visible),pR:!!(q.pR&&q.pR.visible),pie:u.uPie.value,tint:u.uTint.value.r,on:q.on,offx:+A.off.x.toFixed(2),vis:A.ch.root.visible,dob:f.fx.dob?+f.fx.dob.t.toFixed(2):null};if(noche&&fin){juego.f.ui=U0;U0.fin(fin.g,fin.por,fin.s)}
  return {st:{...f.stats},reto:window._P.RETO[f.idR][1](f.stats,f)?1:0,prop:window._P.PROPIO[f.idJ].map(q=>q[1](f.stats,f)?1:0),tc:+f.stats.tiempo.toFixed(0),mx:f.J.max,fin,t:+t.toFixed(0),hpJ:+f.J.hp.toFixed(0),cJ:f.J.caidas,cR:f.R.caidas,as:f.asalto,F}}

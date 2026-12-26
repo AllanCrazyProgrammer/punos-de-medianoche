@@ -1,5 +1,6 @@
 // Esqueleto procedural: una pose son ~46 numeros; brazos y piernas se resuelven con IK de dos huesos
 import * as THREE from 'three';
+import { abreCodo, aparta, despejaSien, frena, recogeCodo } from './espacio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 export const KEYS = ['px', 'py', 'pz', 'pyaw', 'ppit', 'prol', 'syaw', 'spit', 'srol', 'hyaw', 'hpit', 'hrol',
   'lx', 'ly', 'lz', 'le', 'lr', 'lw', 'rx', 'ry', 'rz', 're', 'rr', 'rw', 'jaw', 'ear',
@@ -50,8 +51,15 @@ export class Rig {
   }
   // fija rotacion mundial (en espacio del personaje) y actualiza posicion mundial
   setW(n, q, parent) { this.wq[n].copy(q); const b = this.b[n]; if (parent) { b.quaternion.copy(q1.copy(this.wq[parent]).invert()).multiply(q); this.wp[n].copy(b.position).applyQuaternion(this.wq[parent]).add(this.wp[parent]); } else { b.quaternion.copy(q); this.wp[n].copy(b.position); } }
-  apply(P, dt = 0) {
-    this.torso(P); this.limb('L', P, dt); this.limb('R', P, dt); this.legs('L', P); this.legs('R', P); if (this.cal) this.calabaza(P);
+  apply(P, dt = 0, pelea = false) {
+    const izq = this.punta.L.largo, der = this.punta.R.largo;
+    this.torso(P);
+    this.limb('L', P, dt, pelea); this.limb('R', P, dt, pelea);
+    this.legs('L', P, pelea); this.legs('R', P, pelea); if (this.cal) this.calabaza(P);
+    if (pelea) {
+      if (this.despeja('L', 'R', P, K.lx, izq) && this.cal) this.calabaza(P);
+      this.despeja('R', 'L', P, K.rx, der);
+    }
     this.headPos.copy(this.b.head.position).applyQuaternion(this.wq.neck).add(this.wp.neck); this.chestPos.copy(this.wp.spine3);
   }
   // cadera, espalda, cuello y cabeza
@@ -97,36 +105,90 @@ export class Rig {
   // El tramo rígido acompaña al antebrazo y conserva su longitud al estirar.
   apunta(sd, destino, muneca, peso, calabaza) {
     const p = this.punta[sd];
+    p.peso = peso;
     p.largo = peso * (calabaza ? this.cal.mango : this.pu * this.s);
     p.d.copy(destino).addScaledVector(muneca, -this.s).multiplyScalar(peso);
   }
-  limb(sd, P, dt) {
+  despeja(sd, op, P, i, extra, repasa = true) {
+    // Al fijar el puño al blanco se desvanece la corrección. Aplicarla
+    // de golpe al soltarlo producía un tirón al recoger el brazo.
+    const punta = this.punta[sd], k = extra ? 1 - THREE.MathUtils.smoothstep(punta.peso, .35, .95) : 1;
+    if (!k) return false;
+    const d = aparta(this, sd, op).multiplyScalar(k);
+    if (d.lengthSq() < .000004 * this.s * this.s) return false;
+    const revisar = repasa && d.lengthSq() > .0016 * this.s * this.s;
+    const h = this.wp['hand' + sd];
+    if (extra) {
+      // Corregir desde la mano resuelta, sin deshacer el límite de velocidad.
+      punta.largo = extra;
+      d.addScaledVector(v1.subVectors(this.puno[sd], h), extra / (this.s * this.pu)).sub(punta.d);
+    }
+    P[i] = (h.x + d.x) / this.s; P[i+1] = (h.y + d.y) / this.s; P[i+2] = (h.z + d.z) / this.s;
+    this.limb(sd, P, 0, true, true);
+    if (revisar) this.despeja(sd, op, P, i, extra, false);
+    return true;
+  }
+  limb(sd, P, dt, pelea = false, corrige = false) {
     const l = sd === 'L', m = l ? 1 : -1, s = this.s, A = this.arm[sd], b = this.b, p = l ? 'l' : 'r', g = k => P[K[p + k]];
     const tgt = v1.set(g('x') * s, g('y') * s, g('z') * s);
     const cl = 'clav' + sd, Sh = this.hombro(sd, P, tgt, v2);
     const punta = this.punta[sd], extra = punta.largo;
-    if (extra) { tgt.add(punta.d); punta.largo = 0; }
+    if (extra) tgt.add(punta.d);
+    if (pelea && dt > 0) frena(this, sd, tgt, punta, dt);
+    punta.largo = 0;
     const dir = v3.copy(tgt).sub(Sh); let L = dir.length(); dir.multiplyScalar(1 / Math.max(L, 1e-5));
-    const mx = (A.a + A.b) * .992, k = THREE.MathUtils.clamp((L - extra) / mx, 1, 1.22);
+    const limite = pelea ? 1.085 + .135 * THREE.MathUtils.smoothstep(extra / s, 0, .10) : 1.22;
+    const mx = (A.a + A.b) * .992, k = THREE.MathUtils.clamp((L - extra) / mx, 1, limite);
     const a = A.a * k, bb = A.b * k + extra;
     L = THREE.MathUtils.clamp(L, Math.abs(a - bb) + .08 * s, mx * k + extra);
     this.sq[sd] = k;
     b['farm' + sd].position.copy(A.fp).multiplyScalar(k); b['hand' + sd].position.copy(A.hp).multiplyScalar(k);
     // polo del codo: 0 abajo, 90 afuera
     const e = g('e') * D, pole = v4.set(m * Math.sin(e), -Math.cos(e), -.28).applyAxisAngle(v9.set(0, 1, 0), (P[K.pyaw] + P[K.syaw] * .6) * D); const cd = this.codo[sd]; if (cd.w > .001) pole.normalize().lerp(v9.copy(cd.v).normalize(), cd.w); pole.addScaledVector(dir, -pole.dot(dir)); if (pole.lengthSq() < 1e-4) pole.set(m, 0, 0).addScaledVector(dir, -m * dir.x); pole.normalize();
+    const x = (a * a - bb * bb + L * L) / (2 * L), h = Math.sqrt(Math.max(a * a - x * x, 0));
     // el codo gira rapido pero nunca salta de un lado a otro en un solo cuadro
-    const pv = this.polo[sd]; if (dt > 0 && pv.lengthSq() > .5) { v9.copy(pv).addScaledVector(dir, -pv.dot(dir)); if (v9.lengthSq() > 1e-3) { v9.normalize(); const an = v9.angleTo(pole), mx = dt * 24; if (an > mx) { const sg = dir.dot(v7.crossVectors(v9, pole)) < 0 ? -1 : 1; pole.copy(v9).applyAxisAngle(dir, sg * mx); } } } pv.copy(pole);
-    const x = (a * a - bb * bb + L * L) / (2 * L), h = Math.sqrt(Math.max(a * a - x * x, 0)); const El = v5.copy(Sh).addScaledVector(dir, x).addScaledVector(pole, h), Ha = v6.copy(Sh).addScaledVector(dir, L);
+    const pv = this.polo[sd];
+    if (corrige) {
+      v9.copy(pv).addScaledVector(dir, -pv.dot(dir));
+      if (v9.lengthSq() > .001) pole.copy(v9).normalize();
+    }
+    if (dt > 0 && pv.lengthSq() > .5) {
+      // Con la mano cerca del hombro, proyectar solo el polo puede
+      // invertir el brazo. Buscar el arco más corto desde el codo real.
+      if (pelea) v9.subVectors(this.wp['farm' + sd], Sh);
+      else v9.copy(pv);
+      v9.addScaledVector(dir, -v9.dot(dir));
+      if (v9.lengthSq() > .001) {
+        v9.normalize();
+        const an = v9.angleTo(pole), giro = dt * (pelea ? 15 : 24);
+        if (an > giro) {
+          const sg = dir.dot(v7.crossVectors(v9, pole)) < 0 ? -1 : 1;
+          pole.copy(v9).applyAxisAngle(dir, sg * giro);
+        }
+      }
+    }
+    if (pelea && !corrige) abreCodo(this, Sh, dir, pole, x, h);
+    const El = v5.copy(Sh).addScaledVector(dir, x).addScaledVector(pole, h), Ha = v6.copy(Sh).addScaledVector(dir, L);
+    if (pelea && dt > 0) recogeCodo(this, sd, dt, extra ? punta.peso : 0, Sh, El, Ha, a, bb, dir, pole);
+    if (pelea) despejaSien(this, Sh, El, dir, pole);
+    pv.copy(pole);
     const n = this._n || (this._n = V()); n.crossVectors(pole, dir).normalize(); const dU = this._dU || (this._dU = V()), dF = this._dF || (this._dF = V()); dU.copy(El).sub(Sh).normalize(); dF.copy(Ha).sub(El).normalize();
     basisQ(q2, A.dU, A.n, dU, n); this._u = (this._u || new THREE.Quaternion()).copy(q2); this.setW('uarm' + sd, this._u, cl);
     basisQ(q2, A.dF, A.n, dF, n); const rq = this._r || (this._r = new THREE.Quaternion()), fq = this._f || (this._f = new THREE.Quaternion()), hq = this._h || (this._h = new THREE.Quaternion());
     const ro = g('r') * m * D; rq.setFromAxisAngle(dF, ro * .45); fq.copy(rq).multiply(q2); this.setW('farm' + sd, fq, 'uarm' + sd);
     rq.setFromAxisAngle(dF, ro); hq.copy(rq).multiply(q2); if (g('w')) { rq.setFromAxisAngle(n, g('w') * D); hq.premultiply(rq); } this.setW('hand' + sd, hq, 'farm' + sd); this.hand[sd].copy(this.wp['hand' + sd]).addScaledVector(dF, .14 * s); (this.puno || (this.puno = { L: V(), R: V() }))[sd].copy(this.wp['hand' + sd]).addScaledVector(dF, this.pu * s);
   }
-  legs(sd, P) {
+  legs(sd, P, pelea) {
     const l = sd === 'L', m = l ? 1 : -1, s = this.s, A = this.leg[sd], b = this.b, p = l ? 'l' : 'r', g = k => P[K[p + k]];
     const fr = g('fr') * D, fp = g('fp') * D, th = b['thigh' + sd]; const Hp = v2.copy(th.position).applyQuaternion(this.wq.pelvis).add(this.wp.pelvis);
-    const tgt = v1.set(g('fx') * s, A.ank + g('fy') * s, g('fz') * s); const dir = v3.copy(tgt).sub(Hp); let L = dir.length(); dir.multiplyScalar(1 / L); L = Math.min(L, (A.a + A.b) * .995);
+    // Elevar el talón alrededor de la punta del pie según el tamaño de
+    // la bota real. Un salto conserva la altura que trae de su propia clave.
+    let y = A.ank + g('fy') * s;
+    if (pelea && fp > 0) {
+      const dedo = b['toe' + sd].position;
+      y = Math.max(y, .012 * s + Math.sin(fp) * dedo.z - Math.cos(fp) * dedo.y);
+    }
+    const tgt = v1.set(g('fx') * s, y, g('fz') * s); const dir = v3.copy(tgt).sub(Hp); let L = dir.length(); dir.multiplyScalar(1 / L); L = Math.min(L, (A.a + A.b) * .995);
     const kn = fr * .7 + m * g('k') * D, pole = v4.set(Math.sin(kn), 0, Math.cos(kn)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const x = (A.a * A.a - A.b * A.b + L * L) / (2 * L), h = Math.sqrt(Math.max(A.a * A.a - x * x, 0)); const Kn = v5.copy(Hp).addScaledVector(dir, x).addScaledVector(pole, h), An = v6.copy(Hp).addScaledVector(dir, L);
     const n = this._n || (this._n = V()); n.crossVectors(dir, pole).normalize().negate(); const dT = this._dU || (this._dU = V()), dC = this._dF || (this._dF = V()); dT.copy(Kn).sub(Hp).normalize(); dC.copy(An).sub(Kn).normalize();

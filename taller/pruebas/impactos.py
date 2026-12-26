@@ -1,13 +1,20 @@
-"""Prueba el elenco por parejas. Con --todos cruza a cada jugador con cada rival."""
+"""Prueba el elenco por parejas. Con --todos cruza cada jugador con cada rival.
+
+--irregular alterna tiempos de fotograma entre 8,3 y 50 ms en lugar de ritmos fijos.
+"""
 import sys
 from itertools import permutations
 from juega import Juego, TODOS
 
 PRUEBA = """
-ritmos => {
+([ritmos, irregular]) => {
   const f = juego.f, { J, R, aJ, aR, fx } = f, p = juego.api.pipe, render = p.render;
   const casos = [], audio = [], marcas = [], restaura = [];
-  const avanza = dt => juego.avanza(dt);
+  // Doce cuadros en 200 ms con un tirón de 50 ms. La media se mantiene
+  // en 60 Hz y el contacto cae en puntos distintos del ciclo según el golpe.
+  const pasos = [1,1,2,3,1,2,1,6,1,1,2,3];
+  let iPaso = 0;
+  const avanza = dt => juego.avanza(irregular ? pasos[iPaso++ % pasos.length] / 120 : dt);
   for (const [obj, nombres, lista] of [[fx, ['hit','block'], marcas],
       [_S, ['lanza','punch','block','capa','recibe','dolor'], audio]]) {
     for (const nombre of nombres) {
@@ -111,7 +118,8 @@ ritmos => {
 }
 """
 
-ritmos = [30, 60, 120]
+irregular = '--irregular' in sys.argv
+ritmos = [60] if irregular else [30, 60, 120]
 parejas = (permutations(TODOS, 2) if '--todos' in sys.argv
            else zip(TODOS, TODOS[1:] + TODOS[:1]))
 j = Juego(960, 600, cal='baja')
@@ -121,7 +129,7 @@ try:
     for yo, rival in parejas:
         j.js(f"juego.api.prog().elegido='{yo}'")
         j.pelea(rival, "{practica:'libre'}")
-        tanda = j.g.evaluate(PRUEBA, ritmos)
+        tanda = j.g.evaluate(PRUEBA, [ritmos, irregular])
         assert len(tanda) == 32 * len(ritmos)
         casos.extend(tanda)
         print(yo, 'contra', rival, len(tanda), flush=True)

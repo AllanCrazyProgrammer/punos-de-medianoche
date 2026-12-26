@@ -33,6 +33,7 @@ export class Actor {
     // resortes: [valor, velocidad] de cabeza y torso
     this.sp = {}; for (const k of ['hyaw', 'hpit', 'hrol', 'syaw', 'spit', 'srol', 'px', 'pz', 'py', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz']) this.sp[k] = [0, 0];
     this.vel = new Float32Array(NK); this.v0 = new Float32Array(NK); this.ant = new Float32Array(this.cur); this.gk = 0; this.ka = 0; this.kb = 0; this.gz = null; this.est = null; this.va = 0; this.vb = 0; this.lq = new THREE.Vector4(0, 0, 0, 0); this.w1 = new Float32Array(NK); this.anc = new THREE.Vector3(); this.po = { L: new THREE.Vector3(0, -1, 0), R: new THREE.Vector3(0, -1, 0) };
+    this.choque = { p: new THREE.Vector3(), c: new THREE.Vector3(), fijo: false, ex: 0 };
     this.aim = null; this.aimW = 0; this.breath = 1; this.jawAdd = 0; this.earT = 0; this.wind = new THREE.Vector3(); this.pv = new THREE.Vector3(); this.wings = 0; this.wingT = 0; this.ribbons = []; this.lure = null; this.setup();
   }
   setup() {
@@ -67,7 +68,21 @@ export class Actor {
       this.cur[K.hyaw] = this.ant[K.hyaw] = this.tmp[K.hyaw];
       this.cur[K.hpit] = this.ant[K.hpit] = this.tmp[K.hpit];
     }
-    this.cur[K.root] = media(this.cur[K.root]); this.from.set(this.cur); if (this.ad) for (let i = 0; i < 6; i++) this.from[MAN[i]] += this.ad[i]; for (const [i, m] of INER) this.v0[i] = clamp(this.vel[i], -m, m); this.move = move; this.mt = 0; this.mspeed = speed; this.aim = aim; this.onEnd = onEnd; this.comp = move.keys.map(([t, p, e], i) => [t, mk(p, move.free ? this.from : this.stance), !i && (e === 'out' || (e === 'snap' && move.hand)) && t < .13 ? ease.medio : ease[e || 'io']]); this.otra = move.hand && move.hand !== 'h' && !move.both && !move.wind ? (move.hand === 'l' ? 3 : 0) : -1; this.tb = move.hand && this.comp[0][0] < .16 ? .19 : 0;
+    this.cur[K.root] = media(this.cur[K.root]); this.from.set(this.cur); if (this.ad) for (let i = 0; i < 6; i++) this.from[MAN[i]] += this.ad[i];
+    // Al rebotar o encadenar otro golpe se parte de la muñeca real. La IK
+    // puede haber separado el guante de la posición escrita en la clave.
+    if (this.postura?.pelea && this.move?.golpe) {
+      // Conservar también la flexión y el giro si se corta la acción.
+      for (let i = 0; i < NK; i++) this.from[i] += this.postura.cambio[i];
+    }
+    if (this.choque.fijo || this.postura?.pelea && this.move?.golpe) {
+      for (const sd of ['L', 'R']) {
+        const i = sd === 'L' ? K.lx : K.rx, w = this.rig.wp['hand' + sd];
+        this.from[i] = w.x / this.rig.s; this.from[i+1] = w.y / this.rig.s; this.from[i+2] = w.z / this.rig.s;
+      }
+      this.choque.fijo = false;
+    }
+    for (const [i, m] of INER) this.v0[i] = clamp(this.vel[i], -m, m); this.move = move; this.mt = 0; this.mspeed = speed; this.aim = aim; this.onEnd = onEnd; this.comp = move.keys.map(([t, p, e], i) => [t, mk(p, move.free ? this.from : this.stance), !i && (e === 'out' || (e === 'snap' && move.hand)) && t < .13 ? ease.medio : ease[e || 'io']]); this.otra = move.hand && move.hand !== 'h' && !move.both && !move.wind ? (move.hand === 'l' ? 3 : 0) : -1; this.tb = move.hand && this.comp[0][0] < .16 ? .19 : 0;
     this.mdur = move.keys[move.keys.length - 1][0]; return this.mdur / speed;
   }
   stop() { if (this.lu) this.lq.copy(this.lu); this.move = null; this.cur[K.root] = media(this.cur[K.root]); this.ant[K.root] = this.cur[K.root]; this.vel[K.root] = 0; }
@@ -116,7 +131,17 @@ export class Actor {
     s *= this.facing;
     f *= Math.sqrt(MOVILIDAD[this.personaje]?.[1] || 1);
     const h = this.sp, g = this.lado(s), a = g === 'L' ? 'l' : 'r', b = a === 'l' ? 'r' : 'l', p = (k, v) => { h[k][1] += v; }, S = s || 1;
-    if (t === 'cuerpo') { p(a + 'z', -3.4 * f); p(b + 'z', -2.4 * f); p(a + 'y', -1.3 * f); p(b + 'y', -.7 * f); p('spit', 290 * f); p('pz', -2.0 * f); p('py', -1.9 * f); p('hpit', 150 * f); p('syaw', 110 * S * f); p('hrol', -60 * S * f); }
+    if (t === 'cuerpo') {
+      if (this.personaje === 'momia') {
+        // Los brazos cruzados ceden juntos. Absorber con el torso para
+        // que el antebrazo izquierdo no se hunda en el guante derecho.
+        p('lz', -.1 * f); p('rz', -1.1 * f); p('pz', -2.7 * f);
+      } else {
+        p(a + 'z', -3.4 * f); p(b + 'z', -2.4 * f); p('pz', -2 * f);
+      }
+      p(a + 'y', -1.3 * f); p(b + 'y', -.7 * f); p('spit', 290 * f);
+      p('py', -1.9 * f); p('hpit', 150 * f); p('syaw', 110 * S * f); p('hrol', -60 * S * f);
+    }
     else if (t === 'gancho') { p(a + 'x', -S * 4.4 * f); p(b + 'x', -S * 2.6 * f); p(a + 'z', -1.6 * f); p('syaw', -150 * S * f); p('srol', -120 * S * f); p('hrol', -150 * S * f); p('hyaw', -120 * S * f); p('px', -1.3 * S * f); p('py', -.6 * f); }
     else if (t === 'upper') { p('ly', 2.5 * f); p('ry', 2.5 * f); p('lx', 1.2 * f); p('rx', -1.2 * f); p('lz', -1.4 * f); p('rz', -1.4 * f); p('hpit', -260 * f); p('spit', -170 * f); p('py', 1.5 * f); p('pz', -1.2 * f); }
     else { p(a + 'z', -4.4 * f); p(b + 'z', -2.0 * f); p(a + 'x', -S * 1.3 * f); p(a + 'y', -1.5 * f); p('hpit', -150 * f); p('spit', -130 * f); p('syaw', 170 * S * f); p('pz', -1.6 * f); p('py', -.9 * f); p('hrol', -70 * S * f); }
@@ -171,6 +196,7 @@ export class Actor {
     out.set(prev); return out;
   }
   update(dt, contacto = false) {
+    if (!this.move) this.choque.fijo = false;
     this.time += dt; const T = this.time, P = this.tmp, id = this.idle;
     if (this.move) {
       // El contacto se dibuja en la clave de impacto, incluso si un fotograma lento se la salta.
@@ -188,12 +214,13 @@ export class Actor {
     // respiracion y balanceo
     P[K.py] -= (id.bob * (.5 + .5 * Math.cos(w * 2))) * live; P[K.px] += Math.sin(w) * id.sway * live; P[K.srol] += Math.sin(w + .5) * 1.6 * live; P[K.spit] += Math.sin(w * 2 + 1) * .8 * live;
     P[K.ly] += Math.sin(w * 2 + .4) * .012 * live; P[K.ry] += Math.sin(w * 2 + 1.5) * .012 * live; P[K.lx] += Math.sin(w) * .012 * live; P[K.rx] += Math.sin(w) * .012 * live; P[K.shrug] += Math.sin(T * 2.1) * 1.4 * live; P[K.hrol] += Math.sin(w - .4) * 1.2 * live;
-    const cz = (this.canso || 0) * live; if (cz > .01 && !this.move) { const br = Math.sin(T * 5.2); P[K.spit] += (6 + 2.4 * br) * cz; P[K.py] -= (.035 + .012 * br) * cz; P[K.hpit] += 5 * cz; P[K.shrug] += (4 + 5 * br) * cz; P[K.ly] -= .07 * cz; P[K.ry] -= .10 * cz; P[K.jaw] += (7 + 4 * br) * cz; P[K.hrol] += 4 * cz * Math.sin(T * 1.3); }
+    this.postura?.tronco(P, this, live);
     if (id.fn) id.fn(P, T, live, this);
     if (this.est) { this.pasitos(P, dt); this.sigue(P, dt); }
     // resortes
     const sp = this.sp, h = Math.min(dt, .033); for (const k in sp) { const s = sp[k]; const m = k[0] === 'l' || k[0] === 'r', st = m ? 270 : k[0] === 'p' ? 190 : 230, da = m ? 18 : k[0] === 'p' ? 17 : 15; s[1] += (-st * s[0] - da * s[1]) * h; s[0] += s[1] * h; if (!m) P[K[k]] += s[0]; }
     if (this.est) this.cubre(P, dt); else this.rig.codo.L.w = this.rig.codo.R.w = 0;
+    this.postura?.guantes(P, this);
     for (const m of MANO) for (const k of m) P[K[k]] += sp[k][0];
     P[K.hpit] = clamp(P[K.hpit], this.move?.cuello ?? -48, 52); P[K.hyaw] = clamp(P[K.hyaw], -75, 75);
     P[K.jaw] += this.jawAdd; P[K.ear] += this.earT; if (this.cara) this.cara.update(dt, P, K, this.move, this.mt);
@@ -216,16 +243,33 @@ export class Actor {
         for (const p of ['l', 'r']) { const X = K[p + 'x'], Y = K[p + 'y'], Z = K[p + 'z'], q = rad / Math.max(.2, Math.hypot(P[X], P[Z])); P[Y] = lerp(P[Y], y + (P[Y] - mx) * 1.6, w); P[X] = lerp(P[X], P[X] * q, w); P[Z] = lerp(P[Z], P[Z] * q, w); }
       }
     } else if (this.aim && this.move && this.move.hand && !this.move.libre) {
-      const m = this.move, t = this.mt, a0 = m.aim ? m.aim[0] : 0, a1 = m.hit, a2 = m.aim ? m.aim[1] : m.hit + .08; const wA = t < a1 ? ease.in(clamp((t - a0) / (a1 - a0), 0, 1)) : 1 - ease.io(clamp((t - a1 - .03) / (a2 - a1), 0, 1));
+      const m = this.move, t = this.mt, a0 = m.aim ? m.aim[0] : 0, a1 = m.hit, a2 = m.aim ? m.aim[1] : m.hit + .08;
+      const ataque = m.golpe ? ease.io : ease.in;
+      const entra = m.golpe ? Math.max(0, a0 - (m.wind ? .013 : .044)) : a0;
+      const regreso = m.golpe ? Math.max(.11, a2 - a1 + .044) : a2 - a1;
+      const wA = t < a1 ? ataque(clamp((t - entra) / (a1 - entra), 0, 1))
+        : 1 - ease.io(clamp((t - a1 - (m.golpe ? .005 : .03)) / regreso, 0, 1));
       const s0 = Math.max(0, a0 - .05), wL = t < a1 ? ease.io(clamp((t - s0) / (a1 - s0), 0, 1)) : 1 - ease.io(clamp((t - a1 - .05) / .17, 0, 1));
       if (wA > .001 || wL > .001) {
-        const p = m.hand, r = this.rig, k = r.k, ks = k * r.s, T = v5.copy(this.aim()); r.torso(P);
+        const p = m.hand, r = this.rig, k = r.k, ks = k * r.s, marca = this.choque;
+        // La mano puede seguir al blanco hasta el contacto. Después conserva
+        // el punto del ring, aunque la cabeza gire o la calabaza salga volando.
+        const T = v5.copy(marca.fijo ? marca.p : this.aim());
+        if (m.golpe && t >= m.hit && !marca.fijo) {
+          marca.p.copy(T); marca.ex = this.aim.ex || 0; marca.fijo = true;
+          if (this.aim.c) marca.c.copy(this.aim.c);
+        }
+        const blanco = marca.fijo ? marca : this.aim;
+        const ascenso = m.golpe === 'upper' && t < m.hit
+          ? (m.wind ? .33 : .17) * ks * clamp((m.hit - t) / ((m.hit - entra) * .55), 0, 1) : 0;
+        T.y -= ascenso;
+        r.torso(P);
         if (p === 'h') { // embestida o mordida: el cuerpo lleva la cabeza hasta el blanco
           const H = v0.copy(r.wp.head).multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP);
           H.y += (m.golpe ? .12 : .05) * ks;
           const d = v6.copy(T).sub(H), h = clamp(d.y / ks, m.golpe ? -.59 : -.34, .22) * wL;
           // En la embestida, frenar con la frente incluso si la guardia se acerca.
-          const frente = (this.facing > 0 ? .084 : .115 - .095 * (this.aim.ex || 0)) * ks;
+          const frente = (this.facing > 0 ? .084 : .115 - .095 * (blanco.ex || 0)) * ks;
           const fz = (m.golpe ? clamp(d.z - this.facing * frente, -.85, .85)
             : clamp(Math.abs(d.z) - .17 * ks, -.25, .85) * Math.sign(d.z)) * wL;
           RP.z += fz; RP.x += clamp(d.x, -.3, .3) * wL; P[K.py] += h; const s = this.salto = clamp(d.y - .22 * ks, 0, .5) * wL; if (s > .01) { RP.y += s; const u = Math.min(1, s / .25); P[K.lfp] += 40 * u; P[K.rfp] += 50 * u; P[K.rfz] -= .20 * u; P[K.rfy] += .14 * u; P[K.lfy] += .06 * u; }
@@ -237,6 +281,12 @@ export class Actor {
             // Si el blanco queda más cerca que el brazo plegado, hacer sitio antes
             // de girar el codo. Es especialmente visible al sujetar la calabaza.
             if (m.golpe && !m.both) {
+              if (m.rev) {
+                // En el revés se cruza la cara. Hacer sitio para todo el
+                // antebrazo, también si el rival adelanta la guardia.
+                const cara = gC.copy(r.wp.head).multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP);
+                RP.z -= this.facing * clamp(.36 * ks - (T.z - cara.z) * this.facing, 0, .24) * wL;
+              }
               const brazo = r.arm[sd], cal = r.cal && m.g && P[K.cal] > .5;
               const tope = Math.abs(brazo.a - brazo.b - (cal ? r.cal.mango : r.pu * r.s)) + .12 * r.s;
               const dz = (T.z - Sh.z) * this.facing;
@@ -244,14 +294,28 @@ export class Actor {
               const margen = cal ? .11 * k : .055 * ks;
               RP.z -= this.facing * clamp(radio + margen - dz, 0, .42) * wL * ease.io(Math.min(1, radio / (.10 * ks)));
             }
+            // El aletazo de Farol ya baja por debajo de la barbilla.
+            const aletazo = this.personaje === 'farol' && m.golpe === 'jab';
+            if (m.golpe && !m.rev && !aletazo && !r.cal && this.facing < 0 && blanco.ex > .01) {
+              // Una guardia adelantada puede cerrar el espacio del propio puño.
+              // Cargar el peso sobre la pierna trasera sin deslizar los pies.
+              const cara = gC.copy(r.wp.head).multiplyScalar(k).applyQuaternion(this.root.quaternion).add(RP);
+              cara.y += .10 * ks;
+              const libre = (.32 * ks) ** 2 - (T.x - cara.x) ** 2 - (T.y - cara.y) ** 2;
+              if (libre > 0) {
+                const freno = clamp((Math.sqrt(libre) - (cara.z - T.z)) / ks, 0, .165) * wL * blanco.ex;
+                P[K.pz] -= freno;
+                if (this.postura?.pelea) this.postura.cambio[K.pz] -= freno;
+              }
+            }
             for (let i = 0; i < 6; i++) ad[i] = -P[MAN[i]]; // lo que mueve la punteria: si otro movimiento la interrumpe, sale desde donde se ve el puño
             const q = v0.copy(T).addScaledVector(d, -G).sub(RP); q.applyQuaternion(iq.copy(this.root.quaternion).invert()).multiplyScalar(1 / ks);
-            const ex = this.aim.ex || 0;
+            const ex = blanco.ex || 0;
             if (m.golpe) {
               // Apuntar con la parte que golpea. El codo se resuelve después con su
               // rotación de este cuadro, incluso en el revés y los golpes a dos manos.
               const centro = gB.copy(T);
-              if (this.facing > 0 && ex > .01) centro.copy(this.aim.c);
+              if (this.facing > 0 && ex > .01) { centro.copy(blanco.c); centro.y -= ascenso; }
               else centro.z -= this.facing * (.055 * ks) * (1 - ex);
               const cal = r.cal && m.g && P[K.cal] > .5;
               if (cal) centro.z -= this.facing * .05 * k;
@@ -261,19 +325,25 @@ export class Actor {
             } else if (ex > .01) {
               // El antebrazo gira mucho en un gancho. Resolver la muñeca para el codo actual
               // evita reutilizar la dirección del fotograma anterior al chocar los guantes.
-              const G = gB.copy(this.aim.c).sub(RP).applyQuaternion(iq).multiplyScalar(1 / k);
+              const G = gB.copy(blanco.c).sub(RP).applyQuaternion(iq).multiplyScalar(1 / k);
               r.muneca(sd, P, G, r.polo[sd], gW);
               q.lerp(gW.multiplyScalar(1 / r.s), ex);
             }
-            const g = m.both ? (m.junto ? .13 : m.cruz ? -.16 : .22) * (p === 'l' ? .5 : -.5) : 0, o = p === 'l' ? 'r' : 'l'; P[K[p + 'x']] = lerp(P[K[p + 'x']], q.x + g, wA); P[K[p + 'y']] = lerp(P[K[p + 'y']], q.y, wA); P[K[p + 'z']] = lerp(P[K[p + 'z']], q.z, wA);
+            const g = m.both ? (m.junto ? .218 : m.cruz ? -.16 : .22) * (p === 'l' ? .5 : -.5) : 0, o = p === 'l' ? 'r' : 'l'; P[K[p + 'x']] = lerp(P[K[p + 'x']], q.x + g, wA); P[K[p + 'y']] = lerp(P[K[p + 'y']], q.y, wA); P[K[p + 'z']] = lerp(P[K[p + 'z']], q.z, wA);
             if (m.both) { P[K[o + 'x']] = lerp(P[K[o + 'x']], q.x - g, wA); P[K[o + 'y']] = lerp(P[K[o + 'y']], q.y + (m.cruz ? .07 : 0), wA); P[K[o + 'z']] = lerp(P[K[o + 'z']], q.z, wA); }
+            if (m.golpe && !m.both && t < a1) {
+              const arco = 4 * wA * (1 - wA);
+              P[K[p + 'z']] += (m.wind ? .20 : .04) * arco;
+              if (m.golpe === 'gancho') P[K[p + 'x']] += (p === 'l' ? .15 : -.15) * arco;
+            }
             for (let i = 0; i < 6; i++) ad[i] += P[MAN[i]];
           }
         }
       }
     }
     lu.set(RP.x - B0.x, RP.y - B0.y, RP.z - B0.z, P[K.py] - py0);
-    this.rig.apply(P, dt); this.out.set(P); this.root.updateMatrixWorld(true); this.extras(dt, P);
+    this.postura?.recoge(P, this);
+    this.rig.apply(P, dt, this.postura?.pelea && !this.move?.still); this.out.set(P); this.root.updateMatrixWorld(true); this.extras(dt, P);
   }
   extras(dt, P) {
     const g = this.gol, cu = this.ch.cu; if (g) { g.t += dt; const e = Math.exp(-g.t * 11); cu.uGolP.value.copy(this.root.worldToLocal(g.b.localToWorld(v5.copy(g.p)))); cu.uGolD.value.copy(g.d); cu.uGolA.value = g.a * e * Math.cos(g.t * 40); cu.uGolF.value.multiplyScalar(Math.exp(-dt * 26)); if (e < .01) { cu.uGolA.value = 0; cu.uGolP.value.y = -9; this.gol = null; } }

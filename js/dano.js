@@ -62,7 +62,7 @@ export class Heridas {
     this.t += dt; const n = this.n, e = 1 - Math.exp(-dt * 16), cu = this.cu, d = this.d; for (let i = 0; i < 3; i++) n[i] += (this.o[i] - n[i]) * e; const tot = this.total; cu.uDan.value.set(n[0], n[1], n[2], tot);
     if (d.luz) { const f = d.fuga === 'chispas' ? (Math.sin(this.t * 31) * Math.sin(this.t * 13.7) > .1 ? 1 : .28) : .72 + .28 * Math.sin(this.t * 3.1) * Math.sin(this.t * 1.7 + 1); cu.uDanE.value.set(d.luz).multiplyScalar(d.brillo * f); }
     for (const c of this.cin) if (c.r.oculta && n[c.c.z] >= c.c.n) { c.r.oculta = 0; c.r.init = false; if (fx && vis) { const p = this.a.world(c.c.h); fx.hit(p, .35, '#fff', 0, c.c.cable ? 'cobre' : 'lino'); } }
-    const tc = vida < .5 ? (.5 - vida) / .5 : 0; this.canso += (tc - this.canso) * (1 - Math.exp(-dt * 1.2)); this.a.canso = this.canso;
+    const tc = vida < .5 ? (.5 - vida) / .5 : 0; this.canso += (tc - this.canso) * (1 - Math.exp(-dt * 1.2));
     if (!fx || !vis || tot < .30) return; this.ft -= dt; if (this.ft > 0) return; this.fuga(fx, tot);
   }
   fuga(fx, tot) { // lo que se le escapa por las heridas

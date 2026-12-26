@@ -219,11 +219,11 @@ par('galvano', 'cuerpo', { hand: 'l', hit: .18, aim: [.09, .31], keys: [
 // Grúa. Los dos puños suben juntos, se abren y pesan al volver.
 par('galvano', 'upper', { hand: 'l', both: 1, junto: 1, hit: .37, aim: [.26, .44], trail: 1, keys: [
   [.22, { lx: .16, ly: .67, lz: .22, rx: -.16, ry: .67, rz: .22, le: 30, re: 30, lr: -14, rr: -14, pyaw: 0, syaw: 0, py: -.53, spit: 37, ppit: 12, hpit: -14, pz: -.10, shrug: 12, px: .09, srol: 5 }, 'out'],
-  [.30, { lx: .10, ly: .92, lz: .58, rx: -.10, ry: .92, rz: .58, le: 15, re: 15, lr: -48, rr: -48, pyaw: 0, syaw: 0, py: -.37, spit: 25, hpit: -9, pz: .12, lfz: .35, jaw: 20, px: .14, srol: 6 }, 'in'],
-  [.37, { lx: .08, ly: 1.61, lz: .82, rx: -.08, ry: 1.61, rz: .82, le: 13, re: 13, lr: -69, rr: -69, pyaw: 0, syaw: 0, py: -.03, spit: 0, pz: .25, lfz: .41, rfp: 18, jaw: 31, px: .17, srol: 7, shrug: 6 }, 'lin'],
-  [.50, { lx: .12, ly: 2.20, lz: .43, rx: -.12, ry: 2.20, rz: .43, le: 17, re: 17, lr: -74, rr: -74, pyaw: 0, syaw: 0, py: .045, spit: -16, hpit: -16, pz: .23, lfz: .41, rfp: 28, jaw: 27, px: .16, srol: 5, shrug: 11 }, 'out'],
+  [.30, { lx: .145, ly: .92, lz: .58, rx: -.145, ry: .92, rz: .58, le: 15, re: 15, lr: -48, rr: -48, pyaw: 0, syaw: 0, py: -.37, spit: 25, hpit: -9, pz: .12, lfz: .35, jaw: 20, px: .14, srol: 6 }, 'in'],
+  [.37, { lx: .13, ly: 1.61, lz: .82, rx: -.13, ry: 1.61, rz: .82, le: 13, re: 13, lr: -69, rr: -69, pyaw: 0, syaw: 0, py: -.03, spit: 0, pz: .25, lfz: .41, rfp: 18, jaw: 31, px: .17, srol: 7, shrug: 6 }, 'lin'],
+  [.50, { lx: .16, ly: 2.20, lz: .46, rx: -.16, ry: 2.20, rz: .46, le: 17, re: 17, lr: -74, rr: -74, pyaw: 0, syaw: 0, py: .045, spit: -16, hpit: -16, pz: .23, lfz: .41, rfp: 28, jaw: 27, px: .16, srol: 5, shrug: 11 }, 'out'],
   [.665, { lx: .36, ly: 1.35, lz: .49, rx: -.36, ry: 1.35, rz: .49, le: 45, re: 45, py: -.24, spit: 22, pz: .09, lfz: .34, hpit: 12, jaw: 12 }, 'io'], [.82, {}, 'io']],
-  av: { lx: .08, ly: .44, lz: .18, rx: -.08, ry: .44, rz: .18, le: 20, re: 20, lr: -20, rr: -20, pyaw: 0, syaw: 0, py: -.58, spit: 54, hpit: -16, pz: -.10, shrug: 10, jaw: 16 } });
+  av: { lx: .148, ly: .48, lz: .26, rx: -.148, ry: .48, rz: .26, le: 26, re: 26, lr: -20, rr: -20, pyaw: 0, syaw: 0, py: -.58, spit: 54, hpit: -16, pz: -.10, shrug: 10, jaw: 16 } });
 // Mazo. Carga primero el peso, traba los dos puños y cae con los talones.
 def('galvano_rMazo', { ...M.rMazo, golpe: 'mazo', junto: 1, keys: [
   [.27, { lx: .42, ly: 1.17, lz: .37, rx: -.42, ry: 1.17, rz: .37, le: 62, re: 62, spit: 22, py: -.31, pz: -.04, shrug: 10, hpit: -7 }, 'io'],
@@ -352,11 +352,11 @@ par('umbra', 'jab', { hand: 'l', recto: 1, hit: .12, aim: [.05, .20], trail: 1, 
 // Telón. Una mano dibuja el arco de abajo arriba mientras la otra se repliega al pecho.
 par('umbra', 'gancho', { hand: 'l', hit: .22, aim: [.13, .30], trail: 1, keys: [
   [.13, { lx: .83, ly: 1.19, lz: -.06, le: 69, lr: 14, rx: -.04, ry: 1.53, rz: .32, re: 43, syaw: 42, pyaw: 22, spit: -6, srol: -9, hyaw: -8, hrol: 12, px: .09, pz: -.05, x3: .025 }, 'out'],
-  [.177, { lx: .78, ly: 1.43, lz: .48, le: 80, lr: 40, rx: -.05, ry: 1.39, rz: .25, re: 35, syaw: 11, pyaw: -12, spit: 2, pz: .11, lfz: .32, rfp: 23, x3: .055, hrol: 7 }, 'in'],
-  [.22, { lx: .06, ly: 1.60, lz: .93, le: 90, lr: 78, rx: -.15, ry: 1.24, rz: .10, re: 39, syaw: -39, pyaw: -32, spit: 8, pz: .25, lfz: .43, rfp: 29, srol: -5, x3: .075, hrol: -8 }, 'lin'],
-  [.329, { lx: -.59, ly: 1.91, lz: .30, le: 77, lr: 47, rx: -.23, ry: 1.15, rz: -.03, re: 40, syaw: -65, pyaw: -43, spit: -6, srol: 9, pz: .20, px: -.13, lfz: .42, rfp: 30, hyaw: 11, hpit: -8, hrol: -15, x3: .04 }, 'out'],
+  [.177, { lx: .78, ly: 1.43, lz: .48, le: 80, lr: 40, rx: -.22, ry: 1.41, rz: .44, re: 42, syaw: 11, pyaw: -12, spit: 2, pz: .11, lfz: .32, rfp: 23, x3: .055, hrol: 7 }, 'in'],
+  [.22, { lx: .06, ly: 1.60, lz: .93, le: 90, lr: 78, rx: -.39, ry: 1.37, rz: .30, re: 50, syaw: -39, pyaw: -32, spit: 8, pz: .25, lfz: .43, rfp: 29, srol: -5, x3: .075, hrol: -8 }, 'lin'],
+  [.329, { lx: -.59, ly: 1.91, lz: .30, le: 77, lr: 47, rx: -.54, ry: 1.27, rz: .08, re: 55, syaw: -65, pyaw: -43, spit: -6, srol: 9, pz: .20, px: -.13, lfz: .42, rfp: 30, hyaw: 11, hpit: -8, hrol: -15, x3: .04 }, 'out'],
   [.438, { lx: -.05, ly: 1.43, lz: .39, le: 50, lr: 19, rx: -.21, ry: 1.24, rz: .25, re: 47, syaw: -29, pyaw: -19, py: -.10, spit: 11, hpit: 8, px: -.04, pz: .045, hrol: -10 }, 'io'], [.54, {}, 'io']],
-  av: { lx: .98, ly: 1.24, lz: -.34, le: 74, lr: 20, rx: -.06, ry: 1.24, rz: -.18, re: 40, syaw: 62, pyaw: 32, spit: -8, srol: -10, hyaw: 10, hrol: 10, pz: -.10 } });
+  av: { lx: .89, ly: 1.27, lz: -.24, le: 74, lr: 20, rx: .18, ry: 1.38, rz: .24, re: 48, syaw: 62, pyaw: 32, spit: -8, srol: -10, hyaw: 10, hrol: 10, pz: -.10 } });
 // Caravana. Inclina la máscara al final de la reverencia y recoge el brazo bajo.
 par('umbra', 'cuerpo', { hand: 'l', hit: .18, aim: [.08, .27], trail: 1, keys: [
   [.09, { lx: .30, ly: 2.00, lz: .01, le: 40, lr: 12, rx: -.35, ry: 1.10, rz: -.11, re: 40, spit: -10, syaw: 12, hpit: -8, hrol: 12, py: -.03, pz: -.04, x3: .06 }, 'out'],

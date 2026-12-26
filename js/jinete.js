@@ -26,14 +26,22 @@ export class Jinete {
   }
   get ks() { return this.A.rig.k * this.A.rig.s; }
   // cuantos quedan encendidos; de donde vino el golpe decide cual se apaga
-  fija(n, p = null) { n = cl(n, 0, NAN); while (this.vivos.length > n) this.apaga(p); while (this.vivos.length < n) this.prende(); this.n = n; }
+  fija(n, p = null) {
+    n = cl(Math.ceil(n), 0, NAN);
+    const antes = this.vivos.length;
+    // Un solo chasquido por golpe aunque se apaguen varios aros a la vez.
+    // Cada uno conserva su trayectoria. La entrada sigue sonando en pasos.
+    for (let i = antes; i > n; i--) this.apaga(p, i === n + 1);
+    for (let i = antes; i < n; i++) this.prende(i === n - 1);
+    this.n = n;
+  }
   get vivos() { return this.aros.filter(a => a.on); }
-  apaga(p) {
+  apaga(p, sonar = true) {
     const L = this.vivos; if (!L.length) return; let m = L[0], b = -9; for (const a of L) { const q = Math.abs(Math.sin(a.a)) + .35 * Math.cos(a.a) + (p ? -.5 * Math.abs(a.p.x - p.x) : 0); if (q > b) { b = q; m = a; } } m.on = 0; m.t = 0; m.fl = 1.5; m.bote = 0; const s = Math.sign(m.p.x - this.c.x) || 1, k = this.ks; m.v.set(s * rnd(.5, 1.0), rnd(1.1, 1.7), (this.yo ? -.2 : .45) + rnd(-.2, .2)).multiplyScalar(k); m.w.set(rnd(-6, 6), rnd(-5, 5), rnd(-9, 9)); this.fl = 1; this.tiem = 0;
     if (this.fx) { const f = this.fx, c = m.p; f.add.add({ cell: 1, pos: c.clone(), s: .16, s1: .46 * k, a: rnd(0, 6), life: .16, c: '#ffb050', b: 1.3, zo: .1, es: 1 }); f.add.add({ cell: 2, pos: c.clone(), s: .14, s1: .62 * k, life: .26, c: '#ff7a20', b: .7, es: 1 }); for (let i = 0; i < 16 * f.lowq; i++) { const a = rnd(0, 6.28); f.add.add({ cell: 5, pos: c.clone().add(V(Math.cos(a) * .11 * k, Math.sin(a) * .11 * k, 0)), v: V(Math.cos(a) * rnd(.6, 2.2), Math.sin(a) * rnd(.6, 2.2) + .8, rnd(-.4, .8)), g: 6, dr: .8, s: rnd(.012, .022), life: rnd(.3, .7), c: Math.random() < .7 ? '#ff8a2a' : '#ffd27a', b: 2.6, streak: .7, floor: .02 }); } for (let i = 0; i < 8 * f.lowq; i++) f.alp.add({ cell: i % 2 ? 3 : 4, pos: c.clone().add(V(rnd(-.08, .08), rnd(-.06, .1), 0)), v: V(rnd(-.2, .2), rnd(.3, .8), rnd(-.1, .2)), dr: 1.2, s: .07, s1: rnd(.22, .40), a: rnd(0, 6), va: rnd(-1, 1), life: rnd(.7, 1.3), wait: rnd(0, .10), c: '#2c2624', al: .5, in: .15 }); }
-    this.son.apaga && this.son.apaga(L.length - 1);
+    if (sonar) this.son.apaga?.(L.length - 1);
   }
-  prende() { const a = this.aros.find(x => !x.on); if (!a) return; const L = this.vivos; a.on = 1; a.t = 0; a.k = 0; a.fl = 1; a.nace = .5; a.s = 0; a.a = L.length ? L[L.length - 1].a + .5 : 0; this.sitio(a, a.p); this.son.prende && this.son.prende(L.length); }
+  prende(sonar = true) { const a = this.aros.find(x => !x.on); if (!a) return; const L = this.vivos; a.on = 1; a.t = 0; a.k = 0; a.fl = 1; a.nace = .5; a.s = 0; a.a = L.length ? L[L.length - 1].a + .5 : 0; this.sitio(a, a.p); if (sonar) this.son.prende?.(L.length); }
   // al entrar se prenden uno por uno
   entrada(d = 0) { this.aros.forEach((a, i) => { a.on = 0; a.t = 9; a.s = 0; a.k = 0; a.f.visible = a.m.visible = false; a.a = i / NAN * PI2; }); this.esp = Array.from({ length: NAN }, (_, i) => d + i * .115); }
   sitio(a, out) { const y = this.yo, k = this.ks, f = (1 + .10 * this.fu) * this.an, s = Math.sin(a.a), c = Math.cos(a.a), l = this.lev; return out.set(this.c.x + s * (y ? .56 : .84) * k * f, this.c.y + ((y ? .90 : 1.24) - c * (y ? .05 : .56) + .035 * Math.sin(this.t * 1.9 + a.i * 1.7)) * k * (.35 + .65 * l), this.c.z + c * (y ? .34 : .60) * k * f); }

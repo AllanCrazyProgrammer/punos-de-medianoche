@@ -38,7 +38,7 @@ Abre [el ensayo local](http://localhost:8000/taller/vistas/elenco.html) con el s
 
 - **Practicar golpes** deja al rival sin guardia. Empiezas con la furia llena y puedes repetir los golpes sin límite de tiempo.
 - **Ensayar nocaut** presenta a la pareja con el locutor en inglés y te da la furia completa. Al oír «Fight!», pulsa **J**, **K**, **L**, **I** o **O**. La primera caída decide el combate. Solo en este ensayo, hasta un golpe ligero apaga el último anillo de Tizón.
-- **Contra la máquina** abre una pelea con defensa, esquivas, contraataques y cuenta en la lona.
+- **Contra la máquina** abre una pelea con defensa, esquivas, contraataques y cuenta en la lona. Elige Suave, Normal o Brutal con «Nivel de la máquina». El enlace conserva los personajes y el nivel, por ejemplo [Vukán contra Galvano en Brutal](http://localhost:8000/taller/vistas/elenco.html?yo=lobo&rival=galvano&nivel=brutal). La dificultad solo cambia este modo del ensayo.
 
 Puedes probar los siete personajes sin música. El ensayo funciona sin entrar en la sala en línea y sin leer ni guardar el avance de la campaña. Pulsa **Cambiar pareja** para volver al selector.
 
@@ -84,6 +84,20 @@ Quienes juegan dentro de Claude tienen su propia sala y no se cruzan con los dem
 | `taller/pruebas/` | Pruebas automáticas que juegan de verdad en Chrome |
 | `taller/web/` | El programa que arma la página web, su ícono y la imagen que sale al compartir el enlace |
 | `taller/vistas/` | Páginas para ver un modelo suelto, por ejemplo `/taller/vistas/modelo.html?m=tizon&d=6` |
+
+### Peso, cansancio y daño
+
+En `js/postura.js` cada luchador carga las piernas, gira la cadera y frena con un ritmo propio. Al lanzar un upper, el rival ajusta la altura al mentón que tiene enfrente. El salto de Farol y Vesperia termina después del contacto. En `js/actor.js` el puño sigue el blanco hasta tocarlo. Después conserva ese punto del ring mientras el otro luchador retrocede.
+
+El esqueleto de `js/rig.js` resuelve los brazos y las piernas. `js/espacio.js` limita los cambios bruscos de muñeca y codo y separa los brazos del pecho, de la cara y del otro guante. Al recoger un gancho, el codo gira alrededor del eje entre el hombro y la muñeca para despejar la sien. Ante una guardia adelantada el jugador puede frenar con la cadera sin arrastrar los pies. El aletazo de Farol conserva su paso por debajo del mentón. Los límites de velocidad ceden al llegar al blanco. El pie pivota sobre la punta al levantar el talón.
+
+Con poco aguante bajan los hombros y se nota la respiración. Si Tizón pierde varios aros de un solo golpe, se oye un chasquido y cada aro cae por separado. El luchador protege la mejilla o el costado según dónde haya recibido más daño. Puedes cubrirte incluso cuando estás agotado. La máquina usa el esfuerzo de sus ráfagas para animar el cansancio, sin añadirle otra barra ni modificar el daño.
+
+### Cómo elige los golpes el rival
+
+`js/estrategia.js` elige entre las series de cada fase del combate y las de furia. Al decidir la siguiente serie tiene en cuenta las defensas que vio al llegar sus golpes y dónde le acertaste. Por ejemplo, tras varios pasos laterales sube la probabilidad de un barrido. Si insistes en golpear al cuerpo, el rival tiende a bajar la guardia.
+
+La influencia de cada acción disminuye con el tiempo, pesa menos en Suave y se reinicia en cada pelea. La máquina evita repetir inmediatamente la misma serie cuando hay alternativas. Conserva la presentación de cada poder. En práctica y en Dos jugadores se desactiva esta estrategia.
 
 ### Esquivas y nocauts
 
@@ -177,9 +191,31 @@ Usan el Chrome instalado y levantan su propio servidor. Casi todas dicen al fina
 | `nocauts.py` | Los cuatro golpes y los poderes desde ambas esquinas, contacto, encuadre, sonido, salida y conservación del resultado a 30, 60 y 120 FPS. Con `--todos` prueba los 42 cruces |
 | `victoria.py` | Nocaut, decisión y campeonato de Vukán y Neferkal. Comprueba el aullido, la mirada, el paso de ataque, la salida anticipada, el silencio y el recorrido de los puños y las vendas durante el saludo |
 | `elenco.py` | Selector local, práctica, nocaut a un golpe, combate, volumen del locutor, conservación de la partida y encuadre de las fichas en ocho tamaños |
-| `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces |
+| `estrategia.py` | Selección de series por dificultad, respuesta a hábitos, olvido y conservación de las fichas de ataques. Comprueba con L y W que la máquina espera al contacto |
+| `postura.py` | Agotamiento, recuperación, guardia, zonas heridas, trayectoria de los uppers y apoyo de los pies. Con `--todos` recorre los 42 cruces |
+| `temporada.py` | Una pelea por cruce, nivel y perfil de piloto. Registra los resultados y las series en `taller/salida/temporada.jsonl` |
+| `impactos.py` | Contacto, reacción, pausa, bloqueo y sonido en ambas direcciones a 30, 60 y 120 FPS. Con `--todos` recorre los 42 cruces y con `--irregular` alterna intervalos de 8,3 a 50 ms |
 | `musica.py` | Qué canción suena en cada pantalla, en la furia y al ganar o perder |
 | `memoria.py`, `sonidos.py`, `guardias.py` | Memoria, volumen de los sonidos y una lámina con las guardias |
+
+### Comparar dos versiones del combate
+
+Desde `taller/pruebas` puedes pasar a `postura.py` y `temporada.py` la raíz de otra copia completa del juego. Usa archivos distintos para guardar cada temporada.
+
+```bash
+python3 estrategia.py
+python3 postura.py --todos --repetir
+python3 impactos.py --todos
+python3 impactos.py --todos --irregular
+python3 temporada.py --repetir --salida ../salida/actual.jsonl
+python3 temporada.py --repetir --raiz /ruta/a/otra/copia --salida ../salida/anterior.jsonl
+```
+
+La temporada completa juega 1.260 peleas por versión. Cruza las 42 parejas con tres dificultades y diez perfiles de piloto. Para una tanda corta, añade `--yo lobo --rival momia --nivel normal`. En los archivos JSONL puedes emparejar los resultados por `yo`, `rival`, `nivel`, `perfil` y `semilla`.
+
+- El navegador de prueba da a los módulos de combate, furia y estrategia secuencias de azar independientes. El piloto conoce la guardia del rival y juega sin dibujar la escena. Sus victorias sirven para comparar versiones. Para medir dificultad humana o rendimiento gráfico hace falta jugar con la imagen activa.
+- Con `--repetir`, la temporada vuelve a jugar la primera pelea de cada jugador en orden inverso y compara los resultados. El tiempo de cómputo `ms` depende del equipo y se excluye de esa comparación.
+- En la prueba de postura, `--repetir` comprueba un cruce por personaje en orden inverso, con semillas fijas para el balanceo, la expresión facial y los aros de Tizón. `cerca` mide proximidad entre puntos del esqueleto. `saltos` cuenta desplazamientos rápidos del codo o el guante. Ambos ayudan a localizar fotogramas que conviene revisar visualmente.
 
 `caras.py`, `gestos.py` y `retrato_tizon.py` no son pruebas: vuelven a tomar los retratos de los menús.
 

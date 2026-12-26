@@ -46,6 +46,15 @@
   font:800 clamp(24px,4vw,29px)/1.1 var(--con);background:#1e1422}
 #acciones #nocaut {background:linear-gradient(#b52f39,#86182a);border-color:#e7b76a}
 #acciones button:hover {filter:brightness(1.25)}
+#niveles {display:flex;align-items:center;justify-content:center;gap:4px;margin-top:15px;font:700 19px var(--con)}
+#niveles>span {margin-right:9px;color:#dac9b8}
+#niveles label {position:relative}
+#niveles input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#niveles b {display:grid;place-items:center;height:38px;width:clamp(60px,12vw,90px);
+  background:#211722;border:1px solid #806748;color:#f6e9cd;border-radius:4px}
+#niveles label:hover b {border-color:#f2c578}
+#niveles input:checked+b {background:#eed096;color:#1d1120;border-color:#ffe5ae}
+#niveles input:focus-visible+b {outline:3px solid var(--luna);outline-offset:2px}
 #ensayo p {color:#d1c6ce;font-size:19px;line-height:1.3;margin:15px auto 0;text-wrap:balance}
 #atajos {position:fixed;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);
   padding:7px 14px;background:#09060dd9;border:1px solid #ffe6a04d;gap:18px;white-space:nowrap}
@@ -54,7 +63,11 @@
 #atajos button:hover,#atajos button:active {color:#ffd787}
 #pant:not(:empty) ~ #atajos,.cine #atajos,.enLona #atajos {display:none}
 @media (max-width:630px) {
+  #ensayo h1 {font-size:clamp(29px,10vw,49px);margin-bottom:16px}
   #acciones {grid-template-columns:1fr 1fr;gap:8px}
+  #niveles {font-size:clamp(16px,4.6vw,19px);margin-top:12px}
+  #niveles b {width:clamp(57px,17vw,86px);height:40px}
+  #niveles>span {margin-right:4px}
   #acciones #nocaut {grid-column:1/-1;grid-row:1}
   #acciones button {font-size:clamp(18px,5vw,24px)}
   #cruce label {height:clamp(200px,31vh,300px);padding:12px 9px}
@@ -75,22 +88,43 @@
   #ensayo header {font-size:13px;letter-spacing:.14em;gap:9px}
   #ensayo header::before,#ensayo header::after {width:35px}
   #ensayo h1 {font-size:clamp(29px,9.5vw,44px);margin:4px 0 12px}
-  #cruce label {height:clamp(145px,30vh,199px)}
+  #cruce label {height:clamp(145px,28vh,199px)}
   #golpes {margin:12px auto;gap:7px}
   #golpes span {font-size:18px}
-  #ensayo p {font-size:17px;margin-top:10px}
+  #ensayo p {font-size:16px;margin-top:8px}
+  #niveles {margin-top:10px}
 }
-@media (max-height:510px) and (min-width:631px) {
+@media (min-width:631px) and (min-height:551px) and (max-height:700px) {
+  #ensayo {padding:12px 16px}
+  #ensayo h1 {margin:5px 0 14px}
+  #golpes {margin:14px auto}
+  #niveles,#ensayo p {margin-top:10px}
+}
+@media (max-height:550px) and (min-width:480px) {
   #ensayo {padding:6px 16px}
   #ensayo article {width:min(620px,100%)}
   #ensayo h1 {font-size:34px;margin:0 0 7px}
   #ensayo header {display:none}
-  #cruce label {height:42vh;padding:9px 12px}
+  #cruce label {height:39vh;padding:9px 12px}
   #cruce strong {font-size:30px}
-  #golpes {margin:8px auto}
+  #golpes {display:flex;gap:clamp(7px,2vw,18px);margin:8px auto;width:auto}
   #golpes span,#ensayo p {font-size:17px}
-  #acciones button {padding:5px}
+  #acciones {grid-template-columns:repeat(3,1fr);gap:8px}
+  #acciones #nocaut {grid-column:auto;grid-row:auto}
+  #acciones button {padding:5px;font-size:clamp(19px,3.45vw,24px)}
+  #niveles {font-size:17px;margin-top:8px}
+  #niveles b {height:32px}
   #ensayo p {margin-top:6px}
+}
+@media (max-height:374px) and (min-width:480px) {
+  #ensayo {padding:4px 12px}
+  #ensayo h1 {font-size:28px;margin-bottom:4px}
+  #cruce label {height:36vh}
+  #golpes {margin:5px auto}
+  #golpes span {font-size:16px;gap:4px}
+  #golpes kbd {height:26px;width:23px;font-size:17px}
+  #niveles {margin-top:5px}
+  #ensayo p {font-size:16px}
 }
 </style>
 </head>
@@ -108,7 +142,13 @@
     <div id="acciones">
       <button id="libre">Practicar golpes</button><button id="nocaut">Ensayar nocaut</button><button id="pelea">Contra la máquina</button>
     </div>
-    <p id="nota" role="status">Al oír «Fight!», prueba un golpe o el poder (O). En el resultado, pulsa «Ver repetición».<br>El ensayo silencia la música y deja intacta tu partida.</p>
+    <div id="niveles" role="radiogroup" aria-label="Dificultad contra la máquina">
+      <span>Nivel de la máquina</span>
+      <label><input type="radio" name="nivel" value="suave"><b>Suave</b></label>
+      <label><input type="radio" name="nivel" value="normal" checked><b>Normal</b></label>
+      <label><input type="radio" name="nivel" value="brutal"><b>Brutal</b></label>
+    </div>
+    <p id="nota" role="status">Al oír «Fight!», prueba un golpe o el poder (O). Al final, pulsa «Ver repetición».<br>El ensayo silencia la música y deja intacta tu partida.</p>
   </article>
 </main>
 <script type="module">
@@ -118,6 +158,14 @@ import { unlock, efectos } from './js/audio.js';
 
 const $ = s => document.querySelector(s), yo = $('#yo'), rival = $('#rival');
 const url = new URL(location.href), teclas = { jab:'J', gancho:'K', cuerpo:'L', upper:'I' };
+const niveles = [...document.querySelectorAll('#niveles input')];
+const inicial = niveles.find(b => b.value === url.searchParams.get('nivel'));
+if (inicial) inicial.checked = true;
+function enlace() {
+  url.searchParams.set('nivel', niveles.find(b => b.checked).value);
+  history.replaceState(null, '', url);
+}
+$('#niveles').onchange = enlace;
 for (const lista of [yo, rival]) {
   for (const [k, c] of Object.entries(CHARS)) lista.add(new Option(c.nombre, k));
   lista.value = url.searchParams.get(lista.id);
@@ -138,6 +186,7 @@ function muestra(actual) {
     url.searchParams.set(lista.id, id);
   }
   $('#golpes').innerHTML = golpes('span');
+  enlace();
 }
 function golpes(tag) {
   return Object.entries(GOLPES[yo.value]).map(([t, [nombre]]) =>
@@ -150,7 +199,7 @@ muestra(yo);
 async function entra(modo) {
   unlock();
   const audio = efectos(), libre = modo === 'libre', nocaut = modo === 'nocaut';
-  for (const b of document.querySelectorAll('#acciones button, #cruce button, #cruce select')) b.disabled = true;
+  for (const b of document.querySelectorAll('#acciones button, #cruce button, #cruce select, #niveles input')) b.disabled = true;
   $('#nota').textContent = 'Preparando el ring…';
   try {
     const respuesta = await fetch('index.html');
@@ -160,7 +209,7 @@ async function entra(modo) {
     const { inicio } = await import('./js/main.js');
     const { api } = window.juego, p = api.prog();
     p.elegido = yo.value; p.aj.mus = 0;
-    history.replaceState(null, '', url);
+    if (!libre && !nocaut) p.aj.nivel = url.searchParams.get('nivel');
     const opciones = libre ? { practica:'libre', reglas:{ furiaJ:3 } }
       : nocaut ? { reglas:{ caidasR:1, furiaJ:3 } } : { breve:true };
     opciones.modo = 'ensayo';

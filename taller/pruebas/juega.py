@@ -29,6 +29,22 @@ _url = None
 def direccion():
     global _url; _url = _url or os.environ.get('JUEGO') or sirve(); return _url
 
+def aisla_azar(pagina, raiz, url, modulos):
+    # Solo en esta página de prueba, dar a cada módulo un Math local con
+    # su propia secuencia. Así cargar otra textura o crear más partículas
+    # no consume el azar de las decisiones. También sirve para copias antiguas.
+    def responde(js):
+        return lambda ruta: ruta.fulfill(body=js, content_type='text/javascript')
+
+    for nombre in modulos:
+        archivo = raiz / 'js' / (nombre + '.js')
+        if not archivo.is_file():
+            continue
+        prefijo = ('const Math = Object.create(globalThis.Math);\n'
+                   f'Math.random = () => (window.azarRing?.{nombre} ?? globalThis.Math.random)();\n')
+        fuente = prefijo + archivo.read_text(encoding='utf-8')
+        pagina.route(f'{url}/js/{nombre}.js', responde(fuente))
+
 def avance(abiertos=TODOS, cal='media', **mas):
     """avance de mentira con el que arranca el juego"""
     return json.dumps({'abiertos': list(abiertos), 'visto': 3, 'elegido': 'lobo', 'vence': {}, 'mejor': {}, 'aj': {'cal': cal, 'nivel': 'normal', 'mus': 70, 'son': 90, 'pistas': 1, 'vibra': 0, 'calma': 0}, **mas})

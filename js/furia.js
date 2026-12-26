@@ -247,7 +247,7 @@ const BRILLO = { lobo: '#ffb43a', momia: '#4affd8', galvano: '#d8f0ff', farol: '
 const clv = x => cl(x);
 export class Furia {
   constructor(F) {
-    this.F = F; this.id = F.idR; this.d = FURIA[F.idR]; this.on = 0; this.k = 0; this.kT = 0; this.marcas = 0; this.veces = 0; this.esc = null; this.u = -1; this.nueva = []; this.turno = 0; this.vio = {}; this.t = 0; this.ciego = 0; this.caido = 0; this.sig = null; this.piedra = 0; this.ult = 0; this.rep = 0; this.zT = 0; this.oT = 0; this.aT = 0; this.rotaT = 0;
+    this.F = F; this.id = F.idR; this.d = FURIA[F.idR]; this.on = 0; this.k = 0; this.kT = 0; this.marcas = 0; this.veces = 0; this.esc = null; this.nueva = []; this.turno = 0; this.vio = {}; this.t = 0; this.ciego = 0; this.caido = 0; this.sig = null; this.piedra = 0; this.ult = 0; this.rep = 0; this.zT = 0; this.oT = 0; this.aT = 0; this.rotaT = 0;
     const cu = F.aR.ch.cu; cu.uIraC.value.set(this.d.piel).multiplyScalar(this.d.fp || 1); cu.uIra.value = 0; cu.uMit.value = 0; F.aJ.ch.cu.uIra.value = 0; F.aJ.ch.cu.uMit.value = 0;
   }
   // ---- cuando entra
@@ -275,7 +275,12 @@ export class Furia {
   // Umbra: media cara ríe y media llora
   media(v) { const { F } = this, m = F.aR.ch.meshes; if (!m.mascara_risa) return; F.aR.ch.cu.uMit.value = v; if (v) { F.aR.ch.cu.uVol.value = 1; m.mascara_risa.visible = m.mascara_llanto.visible = true; } else { m.mascara_risa.visible = true; m.mascara_llanto.visible = false; } }
   // ---- que ataque sigue
-  plan() { const p = this.d.pat; let c; if (this.nueva.length && this.turno++ % 2 === 0) c = this.nueva.shift(); else { let i; do i = Math.random() * p.length | 0; while (i === this.u); this.u = i; c = p[i]; } return c.map(a => ({ ...a })); }
+  plan() {
+    // La primera demostración de cada poder se mantiene en el orden original.
+    if (this.nueva.length && this.turno++ % 2 === 0) return this.nueva.shift().map(a => ({ ...a }));
+    const { F } = this;
+    return F.estrategia?.elige(F.t, this.d.pat) || pick(this.d.pat).map(a => ({ ...a }));
+  }
   azar(o) { let v = pick(o); if (v === this.ult && ++this.rep > 1) v = pick(o.filter(x => x !== this.ult)); if (v !== this.ult) this.rep = 0; this.ult = v; return v; }
   // resuelve lo que depende del momento: de que lado viene, cuanto se congela, cuanto tarda en acomodarse
   prepara(a) {

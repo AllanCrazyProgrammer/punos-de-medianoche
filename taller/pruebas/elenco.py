@@ -20,7 +20,10 @@ def prueba(browser, tactil):
           };
         }""")
     guardado = avance(['lobo', 'momia'], elegido='momia')
-    g.goto(direccion() + '/taller/vistas/elenco.html')
+    url = direccion() + '/taller/vistas/elenco.html'
+    g.goto(url + ('?nivel=suave' if tactil else '?nivel=desconocido'))
+    g.wait_for_function("document.querySelector('#yo').options.length === 7")
+    assert g.input_value('#niveles input:checked') == ('suave' if tactil else 'normal')
     g.evaluate('([k, v]) => { localStorage[k] = v; }', [CLAVE, guardado])
     toca = g.tap if tactil else g.click
     assert set(g.locator('#yo option').evaluate_all('l => l.map(o => o.value)')) == set(TODOS)
@@ -31,11 +34,25 @@ def prueba(browser, tactil):
     yo, rival = ('vesperia', 'umbra') if tactil else ('tizon', 'galvano')
     g.select_option('#yo', yo)
     g.select_option('#rival', rival)
+    nivel = 'brutal' if tactil else 'suave'
+    toca(f'#niveles input[value="{nivel}"]')
+    assert g.evaluate("new URL(location.href).searchParams.get('nivel')") == nivel
+    if tactil:
+        g.evaluate('document.fonts.ready')
+        for ancho, alto in [(568, 320), (320, 568), (w, h)]:
+            g.set_viewport_size({'width': ancho, 'height': alto})
+            assert g.evaluate("""[...document.querySelectorAll('#niveles input, #acciones button')].every(b => {
+              const r = b.getBoundingClientRect();
+              return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
+                && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b;
+            })"""), (ancho, alto)
     toca('#pelea' if tactil else '#libre')
     g.wait_for_function("window.juego?.listo && juego.f?.fase === 'pelea'")
     assert g.evaluate('[juego.f.idJ, juego.f.idR]') == [yo, rival]
     assert g.evaluate('juego.api.prog().aj.mus === 0 && !juego.api.SALA')
+    assert g.evaluate('juego.f.nivel') == (nivel if tactil else 'normal')
     if tactil:
+        assert g.evaluate('!!juego.f.estrategia')
         toca('#mandos [data-a=jab]')
     else:
         assert g.evaluate("juego.f.practica === 'libre' && juego.f.R.sinG > 0 && juego.f.J.furia === 3")
@@ -55,6 +72,7 @@ def prueba(browser, tactil):
     # El navegador puede mostrar los select antes de ejecutar el módulo.
     g.wait_for_function("document.querySelector('#yo')?.options.length === 7 && document.querySelector('#rival')?.options.length === 7")
     assert (g.input_value('#yo'), g.input_value('#rival')) == (yo, rival)
+    assert g.input_value('#niveles input:checked') == nivel
     assert g.evaluate('k => localStorage[k]', CLAVE) == guardado
     # El ensayo permite rematar a Tizón incluso al cuerpo. En el juego normal conserva los anillos.
     g.select_option('#yo', 'lobo')
@@ -71,6 +89,7 @@ def prueba(browser, tactil):
     assert g.evaluate("document.documentElement.scrollWidth <= innerWidth")
     toca('#nocaut')
     g.wait_for_function("window.juego?.listo && juego.f?.fase === 'pelea'")
+    assert g.evaluate('juego.f.nivel') == 'normal'
     assert g.evaluate('locuciones') == [['lobo', 'versus', 'tizon' if tactil else 'momia'], 1, 'pelea']
     assert g.evaluate('juego.f.R.hp === 1 && juego.f.R.sinG > 0 && juego.f.J.furia === 3')
     if tactil:
